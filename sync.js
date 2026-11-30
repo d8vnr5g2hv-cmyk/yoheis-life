@@ -33,7 +33,7 @@ const Sync = (() => {
     if (busy) return busy;
     spin(1);
     busy = get(conf).then(j => {
-      st = j; last = Date.now(); localStorage.setItem(STATE, JSON.stringify(j)); renderAll(); return j;
+      st = j; last = Date.now(); localStorage.setItem(STATE, JSON.stringify(j)); renderAll(); window.dispatchEvent(new Event('ylroom')); return j;
     }).catch(e => { if (e.message === 'key') say(HO, '合言葉が違うみたい〜。データの設定を見てね〜'); return st; })
       .finally(() => { busy = null; spin(-1); });
     return busy;
@@ -52,6 +52,19 @@ const Sync = (() => {
     } catch (e) {
       st = JSON.parse(backup); renderAll(); say(HO, 'うへ〜、送れなかったよ〜。電波を見てもう一回お願い〜');
     } finally { spin(-1); }
+  }
+
+  // 結果をそのまま受け取りたい操作（家具ガチャなど）。部屋の状態は返ってきた値で更新する
+  async function send(params) {
+    if (!conf) { openSetting(); return null; }
+    spin(1);
+    try {
+      const r = await fetch(conf.url, { method:'POST', body:JSON.stringify(Object.assign({ key:conf.key }, params)) });
+      const j = await r.json();
+      if (j.room && st) { st.room = j.room; localStorage.setItem(STATE, JSON.stringify(st)); window.dispatchEvent(new Event('ylroom')); }
+      return j;
+    } catch (e) { say(HO, 'うへ〜、送れなかったよ〜。電波を見てもう一回お願い〜'); return null; }
+    finally { spin(-1); }
   }
 
   // ---------- 設定 ----------
@@ -411,5 +424,5 @@ const Sync = (() => {
   });
 
   renderAll();
-  return { pull, renderAll, openSetting, hasConf:() => !!conf, state:() => st };
+  return { pull, renderAll, openSetting, send, hasConf:() => !!conf, state:() => st };
 })();

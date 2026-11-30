@@ -52,7 +52,6 @@
   function load() {
     const c = CH[who], [img, line] = pick(LOADS);
     $('#lImg').src = img; $('#lTip').textContent = line;
-    setVideo($('#lbVideo'), $('#lbPoster'), c.lobby);
     const bar = $('#lBar'), t0 = performance.now(), ms = 1800;
     (function step(t) { const k = Math.min(1, (t - t0) / ms); bar.style.width = (k * 100) + '%'; k < 1 ? requestAnimationFrame(step) : wallReady.then(() => Wx.due() ? Wx.show(enterLobby) : enterLobby()); })(t0);   // その日最初はお天気から
   }
@@ -62,6 +61,7 @@
   function enterLobby() {
     Wx.chip();
     Sync.renderAll();
+    if (window.Room) Room.start(); else window.addEventListener('load', () => window.Room && Room.start(), { once:true });
     const got = Sync.pull(true);
     show('lobby').then(() => {
       playBgm(CH[who].bgm, .4);
@@ -82,13 +82,11 @@
   document.addEventListener('click', e => { if (e.target.closest('[data-call]')) { const st = Sync.state(); Call.dial(st && st.call ? st.call.who : Call.tonight()); } });
   window.addEventListener('callend', () => { playBgm(CH[who].bgm, .4); Sync.pull(true); });
 
-  $('#tapzone').addEventListener('click', () => {
-    const c = CH[who]; playVoice(c.voice(1 + Math.floor(Math.random() * c.nv)));   // ロビーは声だけ（吹き出しなし）
-  });
-  $('#swap').addEventListener('click', () => {
-    who = who === 'hoshino' ? 'mika' : 'hoshino';
-    $('#swap').textContent = who === 'hoshino' ? '1/2' : '2/2';
-    setVideo($('#lbVideo'), $('#lbPoster'), CH[who].lobby); playBgm(CH[who].bgm, .4);
+  // 「全体」ボタン：部屋の中の子に1人ずつカメラを寄せる（ミカ・ホシノに寄ったらその子の曲に）
+  $('#swap').addEventListener('click', e => {
+    e.stopPropagation(); if (!window.Room) return;
+    const k = Room.next();
+    if ((k === 'mika' || k === 'hoshino') && k !== who) { who = k; playBgm(CH[who].bgm, .4); }
   });
 
   // ---------- 各画面へ（開くたびに壁紙をランダムで） ----------

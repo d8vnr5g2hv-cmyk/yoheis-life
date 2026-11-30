@@ -17,6 +17,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,600;0,800;1,700;1,800;1,900&family=Noto+Sans+JP:wght@500;700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"
+} }
+</script>
 </head>
 <body>
 
@@ -25,7 +31,7 @@
   <div class="tart"><img id="tSleep" alt=""><img id="tWake" alt=""></div>
   <div class="tfx" id="tFx"><i class="tsweep"></i></div>
   <div class="shade"></div>
-  <div class="ver">Ver : 0.8.0</div>
+  <div class="ver">Ver : 0.9.0</div>
   <div class="logo" aria-label="Yohei's Life">
     <svg viewBox="0 0 300 150">
       <defs><linearGradient id="lg" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="#5BE6FF"/><stop offset=".55" stop-color="#00C8F8"/><stop offset="1" stop-color="#1E9BFF"/></linearGradient></defs>
@@ -57,9 +63,8 @@
 
 <!-- ============ ロビー ============ -->
 <section id="lobby" class="screen" aria-label="ロビー">
-  <img class="poster" id="lbPoster" alt="">
-  <video id="lbVideo" muted playsinline autoplay loop preload="auto"></video>
-  <div class="tapzone" id="tapzone" data-tap></div>
+  <canvas id="room3d"></canvas>
+  <div class="rload" id="rLoad"><i></i><span>部屋を準備中…</span></div>
 
   <div class="topbar rise">
     <div class="dt"><span class="num" id="lvDate">11/22</span><small id="lvDay">日</small></div>
@@ -74,8 +79,15 @@
   </div>
   <div class="tools rise">
     <button class="chip" data-call aria-label="おやすみ電話"><span data-ic="phone" data-s="13" data-w="2.4"></span></button>
-    <button class="chip" id="swap" aria-label="キャラを切り替え">1/2</button>
-    <button class="chip" data-expand aria-label="絵だけ表示"><span data-ic="expand" data-s="14" data-w="2.6"></span></button>
+    <button class="chip" id="swap" aria-label="見る相手を切り替え">全体</button>
+    <button class="chip" data-expand aria-label="部屋だけ表示"><span data-ic="expand" data-s="14" data-w="2.6"></span></button>
+  </div>
+  <div class="rtools rise">
+    <div class="rcr"><small>CR</small><b class="num" id="rCr">—</b></div>
+    <button class="rbtn" id="rInvite"><i>INVITE</i>招待</button>
+    <button class="rbtn" id="rDress"><i>DRESS</i>着替え</button>
+    <button class="rbtn" id="rEdit"><i>EDIT</i>模様替え</button>
+    <button class="rbtn gold" id="rGacha"><i>GACHA</i>ガチャ</button>
   </div>
 
 
@@ -200,5 +212,6 @@
 <script src="vault.js"></script>
 <script src="weather.js"></script>
 <script src="title.js"></script>
+<script type="module" src="room.js"></script>
 </body>
 </html>

@@ -237,8 +237,60 @@ input[type=range]{width:100%;accent-color:var(--cyan-bar)}
    ロビー（上のバー1本＋下のメニュー）
    ============================================================ */
 #lobby{background:#0b1830}
-#lobby video,#lobby .poster{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .5s}
-.tapzone{position:absolute;left:10%;right:10%;top:18%;height:50%;z-index:2}
+/* ---------- 3Dの部屋 ---------- */
+#room3d{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;z-index:1}
+.rload{position:absolute;left:50%;top:46%;z-index:3;transform:translate(-50%,-50%);display:flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(20,52,84,.78);color:#fff;font-weight:700;font-size:13px;
+  clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%);opacity:0;pointer-events:none;transition:opacity .25s}
+.rload.on{opacity:1}
+.rload i{width:14px;height:14px;border-radius:50%;border:2px solid rgba(80,232,252,.3);border-top-color:var(--accent);animation:spin .8s linear infinite}
+.rtools{position:absolute;left:6px;top:calc(44px + var(--sat));z-index:4;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.rcr{display:flex;align-items:baseline;gap:5px;height:24px;padding:0 12px 0 9px;background:var(--navy);color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 7px) 100%,0 100%)}
+.rcr small{font-family:var(--en);font-style:italic;font-weight:800;font-size:11px;color:var(--accent)}
+.rcr b{font-size:14px;color:var(--yellow);line-height:24px}
+.rbtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;width:74px;height:38px;padding:0 0 0 11px;font-size:12px;font-weight:900;color:var(--ink2);
+  background:rgba(248,249,251,.93);clip-path:polygon(7px 0,100% 0,calc(100% - 7px) 100%,0 100%);filter:drop-shadow(0 1.5px 0 rgba(40,64,88,.16))}
+.rbtn::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--cyan)}
+.rbtn i{font-family:var(--en);font-style:italic;font-weight:900;font-size:9px;letter-spacing:.06em;color:var(--title-ink);line-height:1}
+.rbtn.on{background:var(--navy);color:#fff}.rbtn.on i{color:var(--accent)}
+.rbtn.gold::before{background:var(--yellow)}
+.hideui .rtools,.hideui .tools{opacity:0;pointer-events:none;transition:opacity .25s}
+.rbub{position:absolute;left:0;top:0;z-index:3;max-width:70vw;padding:6px 12px 7px;background:rgba(255,255,255,.96);border-radius:8px;font-size:13px;font-weight:700;color:var(--ink2);
+  box-shadow:0 3px 10px rgba(20,52,84,.2);pointer-events:none;transition:opacity .2s;white-space:normal;line-height:1.45}
+.rbub b{display:block;font-size:11px;color:var(--title-ink)}
+.rbub::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:rgba(255,255,255,.96)}
+.rmark{position:absolute;left:0;top:0;z-index:3;height:24px;padding:0 10px;font-size:11px;font-weight:900;color:#fff;background:linear-gradient(180deg,#3A5E86,var(--navy2));
+  clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%);box-shadow:0 0 0 2px var(--accent);animation:mk 1.6s ease-in-out infinite}
+@keyframes mk{50%{filter:brightness(1.25)}}
+.redit .dock,.redit .topbar{opacity:.35;pointer-events:none}
+/* 部屋のポップアップの中身 */
+.rnote{font-size:11px;font-weight:700;color:var(--ink3);margin-bottom:8px;line-height:1.6}
+.rnote b{color:var(--ink2);font-size:13px}
+.rgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.rpick{position:relative;height:38px;font-size:13px;font-weight:900;color:var(--ink2);background:#F2F5F8;clip-path:polygon(6px 0,100% 0,calc(100% - 6px) 100%,0 100%)}
+.rpick small{position:absolute;right:8px;top:2px;font-size:9px;color:var(--title-ink)}
+.rpick.on{background:var(--cyan);color:#13385A}
+.rpick.sm{height:30px;min-width:66px;padding:0 12px;font-size:12px;white-space:nowrap}
+.rlist{display:flex;flex-direction:column;gap:8px}
+.rrow{display:flex;align-items:center;gap:10px}.rrow b{width:56px;font-size:13px;color:var(--ink2)}.rrow div{flex:1;display:flex;gap:6px;flex-wrap:wrap}
+.fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:52vh;overflow:auto;padding:2px}
+.fcard,.gcard{position:relative;display:flex;flex-direction:column;align-items:center;padding:4px 3px 6px;background:#F4F6F9;border-radius:6px;font-size:10px;font-weight:700;color:var(--ink2);line-height:1.3;text-align:center}
+.fcard img,.gcard img{width:100%;aspect-ratio:1;object-fit:contain}
+.fcard i,.gcard i{font-style:normal;font-size:10px;color:#B8C2CE;letter-spacing:-1px}
+.fcard.r2 i,.gcard.r2 i{color:#5AA7E8}.fcard.r3 i,.gcard.r3 i{color:#E8B820}
+.fcard.r3,.gcard.r3{background:linear-gradient(160deg,#FFF6D6,#F7F0E2)}
+.fcard.on{box-shadow:0 0 0 2px var(--cyan) inset;background:#E6F6FC}
+.fcard.lock img{filter:grayscale(1) opacity(.45)}
+.fcard em,.gcard em{font-style:normal;font-size:10px;color:var(--title-ink);font-weight:900}
+.fcard .none{display:grid;place-items:center;height:100%;min-height:80px;font-size:13px;color:var(--mute)}
+.gtop{display:flex;justify-content:space-around;margin-bottom:8px;padding:8px;background:#F2F5F8;border-radius:6px;text-align:center}
+.gtop small{display:block;font-size:10px;font-weight:700;color:var(--ink3)}.gtop b{font-size:20px;color:var(--ink2)}
+.gfeed{max-height:24vh;overflow:auto;font-size:11px;font-weight:700;color:var(--ink3)}
+.gfeed div{display:flex;gap:8px;padding:4px 2px;border-bottom:1px solid var(--line)}.gfeed span{width:70px;color:var(--mute)}.gfeed b{margin-left:auto;color:#2C88E2}
+.gres{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.gres .gcard{opacity:0;animation:gin .4s var(--pop) forwards}
+.gres.gold{animation:glow 1s ease-out}
+@keyframes gin{from{opacity:0;transform:translateY(10px) scale(.8)}to{opacity:1;transform:none}}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgba(236,200,36,.8)}100%{box-shadow:0 0 40px 10px rgba(236,200,36,0)}}
 .topbar{position:absolute;left:6px;right:6px;top:calc(6px + var(--sat));z-index:4;display:flex;height:32px;align-items:stretch}
 .topbar .dt{display:flex;align-items:center;gap:5px;padding:0 14px 0 10px;background:var(--navy);color:#fff;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 100%,0 100%)}
 .topbar .dt .num{font-size:16px;color:var(--yellow)}
