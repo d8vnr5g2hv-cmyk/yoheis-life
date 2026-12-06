@@ -14,7 +14,7 @@ export const S = [
   { id: 'mari', n: 'マリー', role: '睡眠・健康', th: '#f2a65a', spot: 'beanbag', item: '聖書っぽい本', voice: 1 },
   { id: 'hifumi', n: 'ヒフミ', role: '買い物', th: '#e3c98a', spot: 'table', item: 'オリジナルぬいぐるみ', voice: 0 },
   { id: 'nagisa', n: 'ナギサ', role: 'プレゼント', th: '#e6d3ae', spot: 'table2', item: 'ロールケーキ', voice: 0 },
-  { id: 'kisaki', n: 'キサキ', role: 'ルール監視', th: '#6a5a9a', spot: 'deskFront', item: '（未定）', voice: 1 },
+  { id: 'kisaki', n: 'キサキ', role: 'ルール監視', th: '#6a5a9a', spot: 'deskFront', item: '香炉（煙が出る）', voice: 1 },
   { id: 'ako', n: 'アコ', role: 'ルール監視', th: '#6f8fc9', spot: 'deskFront2', item: 'ファイル', voice: 0 },
   { id: 'kikyou', n: 'キキョウ', role: '勉強', th: '#5a5a7e', spot: 'shelf2', item: '文庫本', voice: 0 },
   { id: 'kei', n: 'ケイ', role: '勉強', th: '#7a8fa8', spot: 'shelf3', item: 'ゲーム機', voice: 0 },

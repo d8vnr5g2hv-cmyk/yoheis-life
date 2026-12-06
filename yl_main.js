@@ -4,8 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { preparePuppet, playOn, stepPuppet, disposePuppet, mxSharedUniforms, updateMxLightDirection, outlineUniforms } from './ba-puppet.js';
-import { grad, toon, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.0.3';
-import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel } from './yl_data.js?v=1.0.3';
+import { grad, toon, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.0.4';
+import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel } from './yl_data.js?v=1.0.4';
 
 const $ = s => document.querySelector(s);
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); };
@@ -88,6 +88,26 @@ function bed(c) {
   g.add(at(rb(1.3, 0.9, 0.12, 0.05, '#ffffff'), 0, 0.5, -1.04)); g.add(at(rb(0.7, 0.14, 0.4, 0.07, '#ffffff'), 0, 0.6, -0.72));
   g.add(at(rb(1.3, 0.08, 1.2, 0.04, c), 0, 0.57, 0.38)); blob(g, 1.8, 2.6); return g;
 }
+// キサキの香炉：ゆらゆら上る煙つき
+const smokeTex = canvasTex(64, 64, (c, w, h) => { const g = c.createRadialGradient(32, 32, 2, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,.9)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h); });
+const SMOKES = [];
+function incense() {
+  const g = new THREE.Group();
+  g.add(at(rb(0.5, 0.5, 0.5, 0.05, '#3b2a4a'), 0, 0.25, 0));
+  g.add(at(cy(0.2, 0.14, 0.18, '#c9a25a'), 0, 0.6, 0));
+  g.add(at(cy(0.22, 0.22, 0.03, '#b48a45', { line: false }), 0, 0.69, 0));
+  const lid = sp(0.17, '#c9a25a'); lid.scale.set(1, 0.6, 1); g.add(at(lid, 0, 0.72, 0));
+  g.add(at(sp(0.035, '#b48a45', { line: false }), 0, 0.84, 0));
+  for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2, l = cy(0.02, 0.02, 0.08, '#b48a45', { line: false }); g.add(at(l, Math.cos(a) * 0.12, 0.5, Math.sin(a) * 0.12)); }
+  const puffs = [];
+  for (let i = 0; i < 9; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: smokeTex, color: '#e6e0f0', transparent: true, depthWrite: false, opacity: 0 })); s.userData.t = i / 9; g.add(s); puffs.push(s); }
+  g.userData.puffs = puffs; SMOKES.push(g); blob(g, 0.8, 0.8);
+  return g;
+}
+function tickSmoke(now) {
+  for (let i = SMOKES.length - 1; i >= 0; i--) { const g = SMOKES[i]; if (!g.parent) { SMOKES.splice(i, 1); continue; } if (!g.visible || !g.parent.visible) continue;
+    for (const s of g.userData.puffs) { const t = (s.userData.t + now / 6000) % 1; s.position.set(Math.sin(t * 9 + s.id) * 0.08 * t, 0.86 + t * 1.3, Math.cos(t * 7 + s.id) * 0.06 * t); const k = 0.12 + t * 0.45; s.scale.set(k, k, k); s.material.opacity = Math.sin(t * Math.PI) * 0.45; } }
+}
 function pedestal(c) { const g = new THREE.Group(); g.add(at(rb(0.6, 0.7, 0.6, 0.06, '#ffffff'), 0, 0.35, 0)); g.add(at(rb(0.36, 0.36, 0.36, 0.1, c), 0, 0.9, 0)); blob(g, 0.9, 0.9); return g; }
 
 // ----- ロビー -----
@@ -108,7 +128,8 @@ LOBBY.add(at(door(), -5.95, 0, 4.0, Math.PI / 2));
 const whaleL = whale(); LOBBY.add(at(whaleL, 3.0, 0.5, -0.4, 0.2));
 const seat = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.4, 32), new THREE.MeshBasicMaterial({ color: '#2a6fd4', transparent: true, opacity: .45 })); seat.rotation.x = -Math.PI / 2; seat.position.set(-3.5, 0.02, -4.05); LOBBY.add(seat);
 // 推しアイテム：持ち主がロビーにいる時だけ出る
-const OSHI_L = { hoshino: whaleL, nagisa: cakeL, mika: scopeL };
+const incL = incense(); LOBBY.add(at(incL, 2.0, 0, -4.4));
+const OSHI_L = { hoshino: whaleL, nagisa: cakeL, mika: scopeL, kisaki: incL };
 const SPOT = {
   sofa: [3.1, -0.1], sofa2: [4.1, -0.1], counterR: [-4.7, 1.9], counter: [-4.7, 2.6], counter2: [-4.6, 3.3], counterL: [-4.8, 1.2],
   shelf: [-4.9, -0.9], shelf2: [-4.9, -1.9], shelf3: [-4.4, -1.4], wb: [0.2, -4.0], wb2: [1.1, -4.0], deskSide: [-2.2, -3.3],
@@ -132,6 +153,7 @@ function buildRoom(s) {
   if (s.id === 'hoshino') item = at(whale(), -0.6, 0, 1.0);
   else if (s.id === 'nagisa') { item = new THREE.Group(); item.add(at(coffeeTable(), 0, 0, 0)); item.add(at(rollCake(), 0.05, 0.49, -0.1)); at(item, -0.5, 0, 1.0); }
   else if (s.id === 'mika') item = at(telescope(), -0.9, 0, -2.3);
+  else if (s.id === 'kisaki') item = at(incense(), -0.9, 0, 1.6);
   else item = at(pedestal(tint(s.th, 0.1)), -0.9, 0, 1.6);
   item.userData.label = '推し：' + s.item; ROOM.add(item); ROOM.userData.item = item;
 }
@@ -633,6 +655,7 @@ renderer.setAnimationLoop(now => {
     } else if (u.mode === 'walk') c.position.y = Math.abs(Math.sin(now / 90)) * 0.05; else c.position.y = u.sleep ? c.position.y : 0;
   }
   if (ckL.children[3]) ckL.children[3].rotation.z = -now / 20000;
+  tickSmoke(now);
   if (tab !== 'room') return;
   controls.update(); renderer.render(scene, camera);
   const r = cv.getBoundingClientRect();
