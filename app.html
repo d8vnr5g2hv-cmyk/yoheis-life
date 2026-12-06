@@ -5,56 +5,74 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f3f5f9">
+<meta name="theme-color" content="#eef2fa">
 <title>Yohei's Life</title>
 <link rel="manifest" href="manifest_yl.json">
 <link rel="apple-touch-icon" href="icon_yl_180.png">
-<link rel="stylesheet" href="yl_app.css?v=1.0.4">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/200.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter-tight@5/600.css">
+<link rel="stylesheet" href="yl_app.css?v=1.1.0">
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.182.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.182.0/examples/jsm/"}}
 </script>
 </head>
-<body>
+<body class="m-lobby">
 <canvas id="c"></canvas>
+<div id="ov"></div>
 
 <section class="view on" id="v-room">
-  <div class="rtop">
-    <button class="place" id="placeBtn"><span id="placeName">ロビー</span><small id="placeSub">▾ 移動</small></button>
-    <div class="clock"><span id="clk">--:--</span><span class="w" id="wx">☀ 12℃</span></div>
+  <div class="sky"></div>
+  <!-- 時計 -->
+  <div class="clock" id="clock">
+    <div class="d"><span id="dateEn">MON 12.07</span><svg viewBox="0 0 22 8"><path d="M1 5c3-4 5-4 7 0s4 4 7 0 5-4 6 0"/></svg></div>
+    <div class="t"><span id="clk">--:--</span><small id="sec">00</small></div>
+    <div class="line"></div>
+    <div class="wx" id="wx">☀ 12° OSAKA</div>
   </div>
-  <div class="fab">
-    <button id="bBoard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>ボード</button>
-    <button id="bTv"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8 20h8"/></svg>TV</button>
+  <!-- 右上のボタン -->
+  <div class="rb">
+    <button class="gl" id="bBoard" aria-label="ボード"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6M9 17h3"/></svg></button>
+    <button class="gl" id="bTv" aria-label="TV"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 20h6"/></svg></button>
+    <button class="gl" id="snd" aria-label="BGM"></button>
   </div>
-  <div class="who" id="who"></div>
-  <button class="snd" id="snd" aria-label="BGM"></button>
+  <!-- 場所（ロビー・作戦室） -->
+  <button class="place gl" id="placeBtn"><span class="halo"></span><b id="placeName">LOBBY</b><span id="placeSub">6/6</span><span class="stack" id="placeStack"></span></button>
+  <!-- 自室の見出し -->
+  <div class="rtitle" id="rtitle"></div>
+  <!-- TODAY -->
+  <button class="tbar gl" id="tbar"></button>
+  <div class="todayp gl" id="todayp"></div>
+  <!-- 自室のドック -->
+  <div class="dock gl" id="dock"></div>
+  <!-- 作戦室 -->
+  <div class="opsui" id="opsui"></div>
 </section>
 
 <section class="view" id="v-memo">
-  <div class="mltop">メモロビ　左右にスワイプ</div>
+  <div class="mltop">MEMORIAL LOBBY</div>
   <div class="ml" id="ml"></div>
   <div class="mldots" id="mldots"></div>
 </section>
 
 <section class="view" id="v-set"><div class="sw" id="setw"></div></section>
 
-<nav id="tabs">
-  <button class="on" data-v="room"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>部屋</button>
-  <button data-v="memo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>メモロビ</button>
-  <button data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>設定</button>
+<nav id="tabs" class="gl">
+  <button class="on" data-v="room"><svg viewBox="0 0 24 24"><path d="M4 11l8-6 8 6v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></svg>ROOM</button>
+  <button data-v="memo"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></svg>MEMORIAL</button>
+  <button data-v="set"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg>SETTING</button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
-<div class="sheet" id="sheet"><div class="sh-h"><h3 id="shT"></h3><button class="x" id="shX">×</button></div><div class="sh-b" id="shB"></div></div>
+<div class="sheet" id="sheet"><div class="grab"></div><div class="sh-h"><div><div class="en" id="shEn"></div><div class="ja" id="shJa"></div></div><button class="x" id="shX"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div><div class="sh-b" id="shB"></div></div>
 
 <div id="tv"></div>
-<div class="tvhud"><div class="tb">TVモード</div><div class="tc"><b id="tvClk">--:--</b><span id="tvWx">☀ 12℃ 大阪</span></div><div class="tn" id="tvNote"></div></div>
+<div class="tvhud"><div class="tb">TV MODE</div><div class="tc"><b id="tvClk">--:--</b><span id="tvWx">☀ 12° OSAKA</span></div><div class="tn" id="tvNote"></div></div>
 <button class="tvexit" id="tvExit">TVモードを終了</button>
 <div id="toast"></div>
-<div id="ov"></div>
 
 <div id="start"><div id="spWall"></div><div class="touch">TOUCH TO START</div></div>
 
-<script type="module" src="yl_main.js?v=1.0.4"></script>
+<script type="module" src="yl_main.js?v=1.1.0"></script>
 </body>
 </html>
