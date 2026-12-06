@@ -119,3 +119,15 @@ export function presence(h, f) {
   while (out.length < 6 && rest.length) { seed = (seed * 31 + 11) % 97; add(rest.splice(seed % rest.length, 1)[0].id, 'ふだんの作業'); }
   return { lobby: out, sleep: false };
 }
+
+// ===== 衣装（3Dモデル bm_<key>.glb）=====
+export const OUTFITS = {
+  hoshino: [['hoshino', '制服'], ['hoshino_sw', '水着'], ['hoshino_bt', '臨戦']], mika: [['mika', '制服'], ['mika_sw', '水着']],
+  yuuka: [['yuuka', '制服'], ['yuuka_pj', 'パジャマ'], ['yuuka_sp', '体操服']], noa: [['noa', '制服'], ['noa_pj', 'パジャマ']],
+  hina: [['hina', '制服'], ['hina_dr', 'ドレス'], ['hina_sw', '水着']], shiroko: [['shiroko', '制服'], ['shiroko_rd', 'ライディング'], ['shiroko_sw', '水着']],
+  miyako: [['miyako', '制服'], ['miyako_sw', '水着']], rio: [['rio', '制服'], ['rio_bt', '臨戦']], ibuki: [['ibuki', '制服']],
+  seia: [['seia', '制服'], ['seia_sw', '水着']], mari: [['mari', '制服'], ['mari_idol', 'アイドル'], ['mari_sp', '体操服']],
+  hifumi: [['hifumi', '制服'], ['hifumi_sw', '水着']], nagisa: [['nagisa', '制服'], ['nagisa_sw', '水着']], kisaki: [['kisaki', '制服'], ['kisaki_sw', '水着']],
+  ako: [['ako', '制服'], ['ako_dr', 'ドレス']], kikyou: [['kikyou', '制服'], ['kikyou_sw', '水着']], kei: [['kei', '制服']], iroha: [['iroha', '制服']],
+  miyo: [['miyo', '制服']], nico: [['nico', '制服']], hikari: [['hikari', '制服']], nozomi: [['nozomi', '制服']],
+};
