@@ -131,3 +131,14 @@ export const OUTFITS = {
   ako: [['ako', '制服'], ['ako_dr', 'ドレス']], kikyou: [['kikyou', '制服'], ['kikyou_sw', '水着']], kei: [['kei', '制服']], iroha: [['iroha', '制服']],
   miyo: [['miyo', '制服']], nico: [['nico', '制服']], hikari: [['hikari', '制服']], nozomi: [['nozomi', '制服']],
 };
+
+// ===== 自室のアプリ棚（iPhoneのショートカット名。名前は完全一致）=====
+export const APPS = {
+  ako: ['YT みんなの銀行', 'YT 三井住友銀行', 'YT PayPay'],
+  ibuki: ['YL LINE', 'YT X', 'YT Instagram', 'YT Discord'],
+  kei: ['YT YouTube', 'YT YouTube Music', 'YT ブルアカ', 'YT カオゼロ'],
+  hikari: ['YT Google Maps', 'YT 乗換案内'], nozomi: ['YT Google Maps', 'YT 乗換案内'],
+  seia: ['YT 天気'],
+  nagisa: ['YT TimeTree', 'YT Uber Eats', 'YT Amazon', 'YT Claude'],
+};
+export const appLabel = n => n.replace(/^Y[TL] /, '');

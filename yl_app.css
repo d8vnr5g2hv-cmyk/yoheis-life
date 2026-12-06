@@ -169,3 +169,7 @@ body.tvmode .tvexit{display:block}
 .snd{position:absolute;right:10px;bottom:10px;width:44px;height:44px;border-radius:10px;background:rgba(255,255,255,.95);display:flex;align-items:center;justify-content:center;box-shadow:0 1px 3px rgba(43,53,80,.12)}
 .snd svg{width:20px;height:20px}
 .nowplay{font-size:10px;color:var(--sub);font-weight:600}
+
+.apps{display:flex;flex-wrap:wrap;gap:6px}
+.appbtn{flex:0 0 auto;background:#fff;border:1.5px solid var(--ac);color:var(--ac);font-weight:800;font-size:12px;padding:6px 12px;border-radius:999px;box-shadow:0 1px 3px rgba(43,53,80,.1)}
+.apps .pill{font-size:10px}

@@ -4,8 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { preparePuppet, playOn, stepPuppet, disposePuppet, mxSharedUniforms, updateMxLightDirection, outlineUniforms } from './ba-puppet.js';
-import { grad, toon, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js';
-import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS } from './yl_data.js';
+import { grad, toon, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.0.3';
+import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel } from './yl_data.js?v=1.0.3';
 
 const $ = s => document.querySelector(s);
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); };
@@ -241,6 +241,10 @@ function react(id) {
 const ov = $('#ov'), tags = {}, zz = {};
 for (const s of S) { const t = document.createElement('div'); t.className = 'tag'; t.textContent = s.n; t.style.display = 'none'; ov.appendChild(t); tags[s.id] = t; }
 const pres = () => presence(sim.h, flags);
+const appsOf = id => store.get('apps_' + id, null) || APPS[id] || [];
+const runApp = name => { location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(name); };
+const appBtns = id => appsOf(id).map(n => `<button class="appbtn" data-app="${n.replace(/"/g, '&quot;')}">${appLabel(n)}</button>`).join('');
+const bindApps = el => el.querySelectorAll('[data-app]').forEach(b => b.onclick = () => runApp(b.dataset.app));
 
 function camHome(animate = true) {
   const k = place === 'lobby' ? 'L' : place === 'ops' ? 'O' : 'R';
@@ -280,7 +284,11 @@ function applyPresence() {
 function renderWho() {
   const w = $('#who'); w.innerHTML = '';
   if (place === 'ops') { w.innerHTML = `<button style="padding:6px 12px" id="opsStart">作戦を立てる</button>`; $('#opsStart').onclick = openOps; return; }
-  if (place !== 'lobby' && present.find(o => o.id === place)) { w.innerHTML = `<button style="padding:6px 12px">${SM[place].n}は今ロビーにいます</button>`; return; }
+  if (place !== 'lobby') {
+    const away = present.find(o => o.id === place);
+    w.innerHTML = (away ? `<button style="padding:6px 12px">${SM[place].n}は今ロビーにいます</button>` : `<button id="whoMe">${dot(place)}${SM[place].n}</button>`) + appBtns(place);
+    $('#whoMe') && ($('#whoMe').onclick = () => openChar(place)); bindApps(w); return;
+  }
   const list = place === 'lobby' ? present.map(o => o.id) : [place];
   if (place === 'lobby' && !list.length) { w.innerHTML = `<button style="padding:6px 12px">全員自室で寝ています（2:00〜7:00）</button>`; return; }
   list.forEach(id => { const b = document.createElement('button'); b.innerHTML = `${dot(id)}${SM[id].n}`; b.onclick = () => openChar(id); w.appendChild(b); });
@@ -320,6 +328,7 @@ function openChar(id) {
     <div class="rl" style="font-size:12px;color:var(--sub);font-weight:600">${s.role} ・ ${st}${s.voice ? ' ・ ボイスあり' : ''}</div>
     ${here ? `<div class="rl" style="font-size:12px;color:var(--sub);margin-top:2px">ロビーにいる理由：${here.why}</div>` : ''}
     ${card ? `<div class="lbl">担当の報告</div><div class="card ${card.hot ? 'hot' : ''}" style="--th:${s.th}"><div class="t">${card.t}</div><div class="m">${card.m}</div><div class="s">${card.s}</div></div>` : ''}
+    ${appsOf(id).length ? `<div class="lbl">アプリ</div><div class="apps">${appBtns(id)}</div>` : ''}
     <div class="lbl">聞けること</div>
     ${qs.map((q, i) => `<button class="q" data-i="${i}">${q[0]}</button><div class="ans" data-a="${i}" style="display:none">${q[1]}</div>`).join('')}
     <div class="lbl">話しかける</div>
@@ -331,6 +340,7 @@ function openChar(id) {
       ${place !== id ? `<button class="btn" id="cVisit">${s.n}の部屋へ行く</button>` : ''}
       ${!here && !sleep ? `<button class="btn" id="cCall">ロビーに呼ぶ</button>` : ''}
     </div>`, b => {
+    bindApps(b);
     b.querySelectorAll('.q').forEach(q => q.onclick = () => { const a = b.querySelector(`[data-a="${q.dataset.i}"]`); a.style.display = a.style.display === 'none' ? 'block' : 'none'; });
     const send = () => { const i = $('#chatIn'), v = i.value.trim(); if (!v) return; const c = $('#chat'); c.insertAdjacentHTML('beforeend', `<div class="msg me">${v.replace(/</g, '&lt;')}</div>`); i.value = ''; setTimeout(() => c.insertAdjacentHTML('beforeend', `<div class="msg her">（会話AIは段階3でつながります）</div>`), 400); };
     $('#chatGo').onclick = send; $('#chatIn').onkeydown = e => { if (e.key === 'Enter') send(); };
@@ -507,6 +517,9 @@ function renderSet() {
     <div class="row"><div class="grow">登録している生徒</div><span class="r">${S.length}人</span></div>
     <div class="row" style="flex-wrap:wrap;gap:6px">${S.map(s => dot(s.id, 30)).join('')}</div>
   </div>
+  <div class="lbl">自室のアプリ棚（ショートカット名・完全一致）</div><div class="grp">
+    ${Object.keys(APPS).map(id => `<div class="row" style="align-items:flex-start">${dot(id, 26)}<div class="grow"><b>${SM[id].n}</b><div class="apps" style="margin-top:4px">${appsOf(id).map(n => `<span class="pill">${n}</span>`).join(' ')}</div></div><button class="btn" data-eapp="${id}" style="height:30px;padding:0 10px;font-size:11px">編集</button></div>`).join('')}
+  </div>
   <div class="lbl">ルール（キサキ・アコが監視）</div><div class="grp">
     ${RULES.map(r => `<div class="row"><div class="grow"><b>${r[0]}</b><div class="r">担当：${r[1]}</div></div><span class="pill ${r[3]}">${r[2]}</span></div>`).join('')}
   </div>
@@ -523,6 +536,10 @@ function renderSet() {
   <div class="note">表示中の報告・ルール・備品は仮データです（段階3で実データに切り替え）。</div>`;
   $('#tBgm').onclick = () => { Audio.toggle(); renderSet(); };
   $('#openSim').onclick = openSim;
+  document.querySelectorAll('[data-eapp]').forEach(b => b.onclick = () => {
+    const id = b.dataset.eapp, v = prompt(`${SM[id].n}のアプリ（ショートカット名を「,」区切り）`, appsOf(id).join(', '));
+    if (v == null) return; store.set('apps_' + id, v.split(',').map(x => x.trim()).filter(Boolean)); renderSet(); if (place === id) renderWho();
+  });
   $('#tOut').onclick = e => { const v = !store.get('outfitRandom', true); store.set('outfitRandom', v); e.target.classList.toggle('on', v); Object.keys(CH).forEach(id => CH[id].visible && ensurePuppet(id)); };
   $('#wallNew').onclick = openWallMaker;
   drawWallList();
