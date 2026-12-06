@@ -386,6 +386,33 @@ ml.addEventListener('scroll', () => {
   if (i !== memoIdx) { memoIdx = i; clearTimeout(ml._t); ml._t = setTimeout(() => tab === 'memo' && Audio.play(bgmForPlace()), 250); }
 });
 
+
+// ================= 起動画面の壁紙（横長の画像3枚を斜めに重ねる）=================
+const Wall = (() => {
+  const BUILTIN = [{ id: 'b_hoshino', who: 'hoshino', urls: ['splash_hoshino_1.jpg', 'splash_hoshino_2.jpg', 'splash_hoshino_3.jpg'], builtin: 1 }];
+  let dbp = null;
+  const db = () => dbp ||= new Promise((ok, ng) => { const r = indexedDB.open('yl_wall', 1); r.onupgradeneeded = () => r.result.createObjectStore('sets', { keyPath: 'id' }); r.onsuccess = () => ok(r.result); r.onerror = () => ng(r.error); });
+  const run = async (mode, fn) => { const d = await db(); return new Promise((ok, ng) => { const t = d.transaction('sets', mode), q = fn(t.objectStore('sets')); t.oncomplete = () => ok(q && q.result); t.onerror = () => ng(t.error); }); };
+  const offs = () => store.get('wallOff', []);
+  const urlCache = {};
+  async function list() {
+    let mine = []; try { mine = (await run('readonly', s => s.getAll())) || []; } catch (_) {}
+    mine.sort((a, b) => a.t - b.t);
+    return [...BUILTIN, ...mine.map(m => ({ ...m, urls: urlCache[m.id] ||= m.imgs.map(b => URL.createObjectURL(b)) }))].map(w => ({ ...w, on: !offs().includes(w.id) }));
+  }
+  const bands = urls => urls.map(u => `<div class="band"><img src="${u}" alt=""></div>`).join('');
+  function setOn(id, on) { const o = offs().filter(x => x !== id); if (!on) o.push(id); store.set('wallOff', o); }
+  async function shrink(file) {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.86));
+  }
+  const add = async (who, files) => { const imgs = []; for (const f of files) imgs.push(await shrink(f)); await run('readwrite', s => s.put({ id: 'u' + Date.now(), who, imgs, t: Date.now() })); };
+  const del = async id => { await run('readwrite', s => s.delete(id)); delete urlCache[id]; setOn(id, true); };
+  async function show(el) { const on = (await list()).filter(w => w.on); if (!on.length) return; el.innerHTML = bands(on[Math.floor(Math.random() * on.length)].urls); }
+  return { list, bands, setOn, add, del, show };
+})();
+
 // ================= 設定 =================
 let tvq = store.get('tvq', 'auto');
 function renderSet() {
@@ -394,6 +421,9 @@ function renderSet() {
     <div class="row"><div class="grow">BGMを流す</div><button class="tog ${Audio.on ? 'on' : ''}" id="tBgm"></button></div>
     <div class="row"><div class="grow">ロビー（7:00〜17:00）</div><span class="r">Lemonade Diary</span></div>
     <div class="row"><div class="grow">ロビー（17:01〜6:59）</div><span class="r">Tea Party</span></div>
+  </div>
+  <div class="lbl">起動画面の壁紙（チェックした中からランダム）</div><div class="grp"><div id="wallList"><div class="note">読み込み中…</div></div>
+    <div class="row"><button class="btn" id="wallNew">＋ 壁紙を作る</button></div>
   </div>
   <div class="lbl">生徒</div><div class="grp">
     <div class="row"><div class="grow">ロビーの最大人数</div><span class="r">6人</span></div>
@@ -416,9 +446,38 @@ function renderSet() {
   <div class="note">表示中の報告・ルール・備品は仮データです（段階3で実データに切り替え）。</div>`;
   $('#tBgm').onclick = () => { Audio.toggle(); renderSet(); };
   $('#openSim').onclick = openSim;
+  $('#wallNew').onclick = openWallMaker;
+  drawWallList();
   document.querySelectorAll('[data-q]').forEach(b => b.onclick = () => { tvq = b.dataset.q; store.set('tvq', tvq); renderSet(); });
 }
 renderSet();
+
+async function drawWallList() {
+  const el = $('#wallList'); if (!el) return;
+  const ws = await Wall.list();
+  el.innerHTML = ws.map(w => `<div class="wrow"><div class="wthumb">${Wall.bands(w.urls)}</div><div class="grow" style="flex:1">${dot(w.who, 20)}<b style="display:block;margin-top:3px">${SM[w.who].n}</b><span class="r" style="font-size:11px;color:var(--sub)">${w.builtin ? '最初から入っている壁紙' : '自分で作った壁紙'}</span></div>${w.builtin ? '' : `<button class="btn" data-del="${w.id}" style="height:30px;padding:0 10px;font-size:11px">削除</button>`}<button class="tog ${w.on ? 'on' : ''}" data-w="${w.id}"></button></div>`).join('');
+  el.querySelectorAll('[data-w]').forEach(t => t.onclick = () => { const on = !t.classList.contains('on'); Wall.setOn(t.dataset.w, on); t.classList.toggle('on', on); });
+  el.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('この壁紙を削除しますか？')) return; await Wall.del(b.dataset.del); drawWallList(); });
+}
+function openWallMaker() {
+  let who = 'hoshino'; const files = [null, null, null];
+  openSheet('壁紙を作る', `
+    <div class="lbl">誰の壁紙？</div>
+    <div class="wsel">${S.map(s => `<button data-who="${s.id}" class="${s.id === who ? 'on' : ''}">${dot(s.id, 20)}${s.n}</button>`).join('')}</div>
+    <div class="lbl">横長の画像を3枚（上・真ん中・下）</div>
+    <div class="wpick">${[0, 1, 2].map(i => `<label id="wp${i}">${['上', '真ん中', '下'][i]}<input type="file" accept="image/*" data-i="${i}"></label>`).join('')}</div>
+    <div class="wprev" id="wprev"></div>
+    <div class="btns" style="justify-content:center"><button class="btn p" id="wSave">保存する</button></div>`, b => {
+    const prev = () => { const u = files.map(f => f ? URL.createObjectURL(f) : ''); $('#wprev').innerHTML = files.every(Boolean) ? Wall.bands(u) : '<div class="note" style="text-align:center;margin-top:110px">3枚選ぶとここに<br>出来上がりが出ます</div>'; };
+    b.querySelectorAll('[data-who]').forEach(x => x.onclick = () => { who = x.dataset.who; b.querySelectorAll('[data-who]').forEach(y => y.classList.toggle('on', y === x)); });
+    b.querySelectorAll('input[type=file]').forEach(inp => inp.onchange = () => { const f = inp.files[0]; if (!f) return; const i = +inp.dataset.i; files[i] = f; const l = $('#wp' + i); l.style.backgroundImage = `url(${URL.createObjectURL(f)})`; l.firstChild.textContent = ''; prev(); });
+    $('#wSave').onclick = async () => {
+      if (!files.every(Boolean)) return toast('画像を3枚選んでください');
+      $('#wSave').textContent = '保存中…'; await Wall.add(who, files); closeSheet(); toast('壁紙を保存しました'); renderSet();
+    };
+    prev();
+  });
+}
 
 // ================= タブ =================
 function setTab(v) {
@@ -445,8 +504,8 @@ function onResize() { const r = cv.getBoundingClientRect(); renderer.setSize(r.w
 addEventListener('resize', () => { onResize(); camHome(false); });
 
 // ================= 起動 =================
-$('#startFaces').innerHTML = S.map(s => `<i style="background-image:url(${face(s.id)});background-color:${s.th}"></i>`).join('');
-$('#startBtn').onclick = () => { Audio.unlock(); $('#start').remove(); Audio.play(bgmForPlace()); if (location.search.includes('tv')) startTv(); };
+Wall.show($('#spWall'));
+$('#start').onclick = () => { Audio.unlock(); const st = $('#start'); st.classList.add('out'); setTimeout(() => st.remove(), 500); Audio.play(bgmForPlace()); if (location.search.includes('tv')) startTv(); };
 Audio.drawBtn();
 const tmp = new THREE.Vector3(), ease = t => 1 - Math.pow(1 - t, 3);
 let lastMin = -1;
