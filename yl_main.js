@@ -4,8 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { preparePuppet, playOn, stepPuppet, disposePuppet, mxSharedUniforms, updateMxLightDirection, outlineUniforms } from './ba-puppet.js';
-import { grad, toon, mk, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.2.0';
-import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel, PERSONA_APP } from './yl_data.js?v=1.2.0';
+import { grad, toon, mk, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.4.0';
+import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel, PERSONA_APP } from './yl_data.js?v=1.4.0';
 
 const $ = s => document.querySelector(s);
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); };
@@ -130,7 +130,32 @@ const whaleL = whale(); LOBBY.add(at(whaleL, 3.0, 0.5, -0.4, 0.2));
 const seat = new THREE.Mesh(new THREE.RingGeometry(0.32, 0.4, 32), new THREE.MeshBasicMaterial({ color: '#2a6fd4', transparent: true, opacity: .45 })); seat.rotation.x = -Math.PI / 2; seat.position.set(-3.5, 0.02, -4.05); LOBBY.add(seat);
 // 推しアイテム：持ち主がロビーにいる時だけ出る
 const incL = incense(); LOBBY.add(at(incL, 2.0, 0, -4.4));
+// 推しアイテム（ロビー用の小物。持ち主がロビーにいるときだけ出る）
+const G = (...ms) => { const g = new THREE.Group(); ms.forEach(m => g.add(m)); return g; };
+const mini = {
+  bike: th => { const b = new THREE.Group(); [-0.45, 0.45].forEach(x => { const w = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.03, 8, 32), toon('#2b3550')); w.position.set(x, 0.36, 0); b.add(w); }); const fr = rb(0.9, 0.04, 0.04, 0.02, th); fr.position.set(0, 0.6, 0); fr.rotation.z = 0.1; b.add(fr); b.add(at(rb(0.04, 0.4, 0.04, 0.02, th), -0.1, 0.42, 0)); b.add(at(rb(0.22, 0.04, 0.08, 0.02, '#2b3550'), -0.15, 0.7, 0)); b.add(at(rb(0.04, 0.04, 0.4, 0.02, '#2b3550'), 0.42, 0.78, 0)); blob(b, 1.3, 0.5); return b; },
+  robot: () => { const r = new THREE.Group(); r.add(at(rb(0.3, 0.3, 0.26, 0.06, '#e9eef8'), 0, 0.2, 0)); r.add(at(sp(0.13, '#ffffff'), 0, 0.46, 0)); r.add(at(sp(0.03, '#7fd1f0', { line: false }), 0.05, 0.48, 0.12)); r.add(at(sp(0.03, '#7fd1f0', { line: false }), -0.05, 0.48, 0.12)); r.add(at(cy(0.01, 0.01, 0.14, '#9aa6c4', { line: false }), 0, 0.64, 0)); r.add(at(sp(0.025, '#ff6b8a', { line: false }), 0, 0.72, 0)); blob(r, 0.5, 0.5); return r; },
+  bird: () => { const b = new THREE.Group(); const body = sp(0.1, '#ffffff'); body.scale.set(1, 0.9, 1.1); b.add(at(body, 0, 0.1, 0)); b.add(at(sp(0.015, '#2b3550', { line: false }), 0.04, 0.13, 0.08)); b.add(at(sp(0.015, '#2b3550', { line: false }), -0.04, 0.13, 0.08)); const tl = rb(0.04, 0.02, 0.2, 0.01, '#2b3550'); tl.position.set(0, 0.07, -0.15); b.add(tl); return b; },
+  console: () => G(at(rb(0.34, 0.06, 0.22, 0.02, '#2b3550'), 0, 0.03, 0), at(rb(0.16, 0.04, 0.09, 0.03, '#7a8fa8'), 0.32, 0.02, 0.1, 0.4)),
+  manga: () => { const g = new THREE.Group(); for (let i = 0; i < 2; i++) for (let j = 0; j < 5 - i; j++) g.add(at(rb(0.2, 0.04, 0.28, 0.01, ['#c8413e', '#ffffff', '#2b3550', '#ffd86b'][(i + j) % 4], { line: 0.004 }), i * 0.3, 0.02 + j * 0.04, 0, j * 0.2)); return g; },
+  train: th => { const g = new THREE.Group(); const tr = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.03, 6, 48), toon('#8a6a4f')); tr.rotation.x = Math.PI / 2; tr.position.y = 0.03; g.add(tr); g.add(at(rb(0.22, 0.14, 0.12, 0.03, th), 0.7, 0.1, 0)); g.add(at(rb(0.2, 0.12, 0.1, 0.03, '#ffffff'), 0.62, 0.1, 0.28, 0.5)); return g; },
+  books: cols => { const g = new THREE.Group(); for (let j = 0; j < 4; j++) g.add(at(rb(0.16, 0.04, 0.22, 0.01, cols[j % cols.length], { line: 0.004 }), 0, 0.02 + j * 0.04, 0, j * 0.18)); return g; },
+  doll: () => G(at(sp(0.1, '#ffe6d5'), 0, 0.27, 0), at(rb(0.17, 0.18, 0.1, 0.05, '#2b3550'), 0, 0.1, 0), at(rb(0.05, 0.08, 0.02, 0.01, '#ffffff', { line: false }), 0, 0.13, 0.055)),
+  plush: c => { const p = new THREE.Group(); const b = sp(0.16, c); b.scale.set(1, 1.1, 0.9); p.add(at(b, 0, 0.16, 0)); p.add(at(sp(0.12, c), 0, 0.38, 0)); p.add(at(sp(0.04, c), 0.08, 0.5, 0)); p.add(at(sp(0.04, c), -0.08, 0.5, 0)); return p; },
+  bunny: () => G(at(sp(0.12, '#ffffff'), 0, 0.12, 0), at(rb(0.05, 0.18, 0.03, 0.02, '#ffffff'), 0.05, 0.3, 0), at(rb(0.05, 0.18, 0.03, 0.02, '#ffffff'), -0.05, 0.3, 0)),
+  calc: () => G(at(rb(0.16, 0.03, 0.22, 0.02, '#2b3550'), 0, 0.015, 0), at(rb(0.12, 0.005, 0.06, 0.002, '#bfe6ff', { line: false }), 0, 0.033, -0.06)),
+  candles: () => { const g = new THREE.Group(); for (let i = 0; i < 3; i++) { g.add(at(cy(0.03, 0.03, 0.1 + i * 0.04, '#fff6e8'), i * 0.09, 0.05 + i * 0.02, 0)); g.add(at(sp(0.018, '#ffd86b', { line: false }), i * 0.09, 0.12 + i * 0.04, 0)); } return g; },
+  pan: () => G(at(cy(0.17, 0.14, 0.05, '#2b3550'), 0, 0.025, 0), at(rb(0.26, 0.03, 0.05, 0.015, '#8a5a3a'), 0.28, 0.04, 0)),
+  drawings: () => { const g = new THREE.Group(); ['#ffd0dc', '#fff1c9', '#cfe6ff'].forEach((c, i) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.32), toon(c)); p.position.set(i * 0.5, (i % 2) * 0.12, 0); p.rotation.z = (i - 1) * 0.08; g.add(p); const s = new THREE.Mesh(new THREE.CircleGeometry(0.07, 12), toon(['#ff6b8a', '#ffd86b', '#5b8fd9'][i])); s.position.set(i * 0.5 - 0.05, (i % 2) * 0.12 + 0.03, 0.002); g.add(s); }); return g; },
+  binders: th => { const g = new THREE.Group(); for (let i = 0; i < 4; i++) g.add(at(rb(0.08, 0.3, 0.24, 0.01, [th, '#2b3550', '#ffffff', '#c9a25a'][i], { line: 0.004 }), i * 0.09, 0.15, 0)); return g; },
+};
+const T_ = id => S.find(s => s.id === id).th;
 const OSHI_L = { hoshino: whaleL, nagisa: cakeL, mika: scopeL, kisaki: incL };
+[['shiroko', mini.bike(T_('shiroko')), [4.8, 0, 3.4, -0.5]], ['rio', mini.robot(), [-4.2, 0, 0.5, 0.8]], ['seia', mini.bird(), [-3.0, 1.26, -4.8, 0]], ['kei', mini.console(), [2.9, 0.54, -4.55, 0.2]],
+ ['iroha', mini.manga(), [1.6, 0, -3.6, 0.3]], ['hikari', mini.train(T_('hikari')), [0.9, 0, 3.4, 0]], ['nozomi', mini.train(T_('nozomi')), [0.9, 0, 3.4, 0]], ['kikyou', mini.books(['#2b2b38', '#ffffff', '#5a5a7e']), [-4.4, 0, -2.6, 0.4]],
+ ['miyako', mini.bunny(), [-1.6, 0, -3.9, 0.4]], ['hifumi', mini.plush(T_('hifumi')), [4.45, 0.5, -0.3, -0.3]], ['hina', mini.doll(), [-2.65, 0.81, -3.05, 0.3]], ['yuuka', mini.calc(), [-5.4, 1.02, 1.6, 0.3]],
+ ['noa', mini.books(['#ffffff', '#aab6dc']), [3.25, 0.49, -2.05, 0.6]], ['mari', mini.candles(), [3.85, 0.49, -2.0, 0]], ['nico', mini.pan(), [-5.45, 1.02, 3.0, 0.4]], ['miyo', mini.books(['#98a4b4', '#ffffff']), [1.35, 0, 1.9, 0.5]],
+ ['ibuki', mini.drawings(), [4.3, 1.1, -4.97, 0]], ['ako', mini.binders(T_('ako')), [-2.25, 0, -4.1, 0.2]], ['kei2', null, null]].forEach(([id, o, p]) => { if (!o) return; const k = OSHI_L[id] ? id + '2' : id; LOBBY.add(at(o, p[0], p[1], p[2], p[3])); o.visible = false; OSHI_L[k] = o; o.userData.owner = id; });
 const SPOT = {
   sofa: [3.1, -0.1], sofa2: [4.1, -0.1], counterR: [-4.7, 1.9], counter: [-4.7, 2.6], counter2: [-4.6, 3.3], counterL: [-4.8, 1.2],
   shelf: [-4.9, -0.9], shelf2: [-4.9, -1.9], shelf3: [-4.4, -1.4], wb: [0.2, -4.0], wb2: [1.1, -4.0], deskSide: [-2.2, -3.3],
@@ -207,7 +232,9 @@ const PROPS = {
   mari(g) { g.add(at(rb(0.3, 0.05, 0.22, 0.01, '#8a5a3a'), -1.55, 0.6, -2.55)); for (let i = 0; i < 3; i++) { g.add(at(cy(0.03, 0.03, 0.14 + i * 0.04, '#fff6e8'), -1.8 + i * 0.1, 0.62 + i * 0.02, -2.4)); g.add(at(sp(0.02, '#ffd86b', { line: false }), -1.8 + i * 0.1, 0.7 + i * 0.04, -2.4)); } },
   hifumi(g, s) { const p = new THREE.Group(); const b = sp(0.2, tint(s.th, 0.3)); b.scale.set(1, 1.1, 0.9); p.add(at(b, 0, 0.2, 0)); p.add(at(sp(0.15, tint(s.th, 0.3)), 0, 0.48, 0)); p.add(at(sp(0.05, tint(s.th, 0.3)), 0.1, 0.62, 0)); p.add(at(sp(0.05, tint(s.th, 0.3)), -0.1, 0.62, 0)); g.add(at(p, -2.2, 0.56, -2.3)); },
   kei(g) { const t = new THREE.Group(); t.add(at(rb(0.9, 0.35, 0.4, 0.04, '#ffffff'), 0, 0.175, 0)); t.add(at(rb(0.8, 0.48, 0.04, 0.02, '#2b3550'), 0, 0.62, -0.05)); t.add(at(rb(0.26, 0.05, 0.14, 0.03, '#7a8fa8'), 0.1, 0.38, 0.1)); g.add(at(t, -3.1, 0, 0.6, Math.PI / 2)); },
-  iroha(g) { for (let i = 0; i < 3; i++) for (let j = 0; j < 4 + i; j++) g.add(at(rb(0.2, 0.04, 0.28, 0.01, ['#c8413e', '#ffffff', '#2b3550', '#ffd86b'][(i + j) % 4], { line: 0.004 }), 0.8 + i * 0.3, 0.02 + j * 0.04, 1.5, j * 0.2)); },
+  iroha(g, s) { const hm = new THREE.Group(); [-0.9, 0.9].forEach(x => hm.add(at(cy(0.04, 0.05, 1.2, '#8a6a4f'), x, 0.6, 0))); const net = mk(new THREE.CylinderGeometry(0.35, 0.35, 1.7, 16, 1, true, Math.PI * 0.15, Math.PI * 0.7), tint(s.th, 0.4), { mat: { side: THREE.DoubleSide } }); net.rotation.z = Math.PI / 2; net.rotation.x = Math.PI; net.position.y = 0.85; hm.add(net); g.add(at(hm, -2.7, 0, 1.5, Math.PI / 2)); PROPS.ir(g); },
+  ir(g) { for (let i = 0; i < 3; i++) for (let j = 0; j < 4 + i; j++) g.add(at(rb(0.2, 0.04, 0.28, 0.01, ['#c8413e', '#ffffff', '#2b3550', '#ffd86b'][(i + j) % 4], { line: 0.004 }), 0.8 + i * 0.3, 0.02 + j * 0.04, 1.5, j * 0.2)); },
+  kikyou(g, s) { const ch = new THREE.Group(); ch.add(at(rb(0.8, 0.4, 0.75, 0.12, tint(s.th, 0.25)), 0, 0.2, 0)); ch.add(at(rb(0.8, 0.6, 0.18, 0.09, tint(s.th, 0.25)), 0, 0.55, -0.3)); g.add(at(ch, -2.9, 0, 1.0, Math.PI / 2)); const bk = mini.books(['#2b2b38', '#ffffff', '#5a5a7e']); g.add(at(bk, -2.3, 0, 1.6, 0.3)); },
   miyo(g) { for (let j = 0; j < 5; j++) g.add(at(rb(0.22, 0.05, 0.3, 0.01, ['#98a4b4', '#ffffff', '#5a5a7e'][j % 3], { line: 0.004 }), 2.0, 0.8 + j * 0.05, -2.3, j * 0.15)); },
   nico(g) { const pan = new THREE.Group(); pan.add(at(cy(0.2, 0.17, 0.06, '#2b3550'), 0, 0.03, 0)); pan.add(at(rb(0.3, 0.03, 0.05, 0.015, '#8a5a3a'), 0.33, 0.05, 0)); g.add(at(pan, 2.2, 0.79, -2.3)); for (let i = 0; i < 3; i++) g.add(at(rb(0.1, 0.06, 0.06, 0.02, '#d9a45a'), 1.7 + i * 0.12, 0.81, -2.2)); },
   hikari(g, s) { const tr = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.03, 6, 48), toon('#8a6a4f')); tr.rotation.x = Math.PI / 2; tr.position.set(0.6, 0.03, 1.3); g.add(tr); const c = rb(0.22, 0.14, 0.12, 0.03, s.th); g.add(at(c, 1.3, 0.1, 1.3)); g.add(at(rb(0.2, 0.12, 0.1, 0.03, '#ffffff'), 1.28, 0.1, 1.05, 0.5)); },
@@ -347,17 +374,47 @@ function react(id) {
 // ================= 在室・表示 =================
 const ov = $('#ov'), tags = {}, zz = {}, bangs = {};
 for (const s of S) { const t = document.createElement('div'); t.className = 'tag'; t.textContent = s.id.toUpperCase(); t.style.display = 'none'; ov.appendChild(t); tags[s.id] = t; }
-const pres = () => presence(sim.h, flags);
+// 交代：先生が「帰す」「呼ぶ」した分は、その日（2:00区切り）のあいだ有効
+const dayKey = () => { const d = new Date(Date.now() - 2 * 3600e3); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function roster() { let r = store.get('roster', null); if (!r || r.d !== dayKey()) r = { d: dayKey(), out: [], in: [] }; return r; }
+const pres = () => presence(sim.h, flags, roster());
+function showOshi() { for (const k in OSHI_L) { const o = OSHI_L[k], own = (o.userData && o.userData.owner) || k; o.visible = !!present.find(x => x.id === own); } }
+const DOOR = [-5.2, 3.7];
+// ロビーの顔ぶれを、歩いて出入りさせながら合わせる
+function reconcile() {
+  if (place !== 'lobby' || meeting) return applyPresence();
+  const p = pres(); if (p.sleep) return applyPresence();
+  const next = p.lobby, ids = next.map(o => o.id);
+  for (const id in CH) {
+    const c = CH[id], u = c.userData;
+    if (c.visible && !ids.includes(id)) { setBang(id, false); u.pending = null; u.queue = [DOOR, 'leave']; nextStep(c); }
+  }
+  next.forEach(({ id }) => {
+    const c = CH[id], u = c.userData, sp = SPOT[SM[id].spot] || [0, 0];
+    u.base.set(sp[0], 0, sp[1]);
+    if (!c.visible || u.queue.includes('leave')) { c.visible = true; u.sleep = false; c.rotation.set(0, 0, 0); if (!u.queue.includes('leave')) c.position.set(DOOR[0], 0, DOOR[1]); u.queue = [[sp[0], sp[1]]]; ensurePuppet(id); nextStep(c); }
+  });
+  present = next; showOshi(); renderHud();
+}
+function sendHome(id) {
+  const r = roster(); r.out = [...new Set([...r.out, id])]; r.in = r.in.filter(x => x !== id); store.set('roster', r);
+  toast(`${SM[id].n}：自室に戻りますね`); reconcile();
+}
+function callLobby(id) {
+  const r = roster(); r.in = [id, ...r.in.filter(x => x !== id)].slice(0, 5); r.out = r.out.filter(x => x !== id); store.set('roster', r);
+  if (place === id) { const c = CH[id]; c.visible = false; toast(`${SM[id].n}がロビーに向かいました`); renderHud(); }
+  else { toast(`${SM[id].n}を呼びました`); reconcile(); }
+}
 const appsOf = id => store.get('apps_' + id, null) || APPS[id] || [];
 const runApp = name => { location.href = 'shortcuts://run-shortcut?name=' + encodeURIComponent(name); };
 const ROLE_EN = { '相談役': 'COUNSELOR', '会計': 'ACCOUNTING', '予定': 'SCHEDULE', 'タスク管理': 'TASK', 'アカウント管理': 'ACCOUNT', '備品管理': 'SUPPLY', '天気': 'WEATHER', '睡眠・健康': 'HEALTH', '買い物': 'SHOPPING', 'プレゼント': 'GIFT', 'ルール監視': 'RULES', '勉強': 'STUDY', '趣味ニュース': 'NEWS', '料理': 'COOKING', 'お出かけ': 'TRANSIT' };
 const ROLE_INFO = {
   '相談役': '話を聞いて、元気づけてくれる。疲れていそうな日は自分から声をかけてくる。', '会計': 'Gmailの利用通知から自動で記帳。今日使っていい額、月の締め、貯金の進み具合を出す。',
   '予定': '予定の登録と、朝の予定確認。重なりや準備が必要な予定を前もって知らせる。', 'タスク管理': '期限の管理と催促（ヒナ）、大きいタスクの分解と「一緒にやる」（シロコ）。',
-  'アカウント管理': 'サブスクの更新日や請求、不審なログイン通知をGmailから拾って知らせる。', '備品管理': '「今の量÷1日の消費量」で残り日数を計算し、切れる前に知らせる。',
+  'アカウント管理': 'サブスクの更新日や請求、不審なログイン通知をGmailから拾って知らせる。', '備品管理': '「今の量÷1日の消費量」で残り日数を計算。7日で買い物リストへ、3日でLINEで知らせる。',
   '天気': '朝と夜の天気予報。出発時刻に合わせた傘の判断、警報の通知。', '睡眠・健康': '睡眠データの振り返りと、2時就寝に向けたカウントダウン。',
-  '買い物': '日用品の買い物リストをまとめる。', 'プレゼント': '記念日や誕生日の前に贈り物の候補を出す。', 'ルール監視': '自分で決めたルールを見張り、違反を記録して通達する（アコが記録、キサキが通達）。',
-  '勉強': '勉強の記録と、暗記カードの復習。', '趣味ニュース': 'サッカー・ゲーム・アニメの新着を毎朝3件。', '料理': '冷蔵庫と予算から献立を出し、足りない食材を買い物リストへ。', 'お出かけ': '予定の場所から出発時刻を逆算して声をかける。遅延のお知らせ。',
+  '買い物': '買い物リスト。備品が残り7日になると自動で入る。', 'プレゼント': '記念日や誕生日の前に贈り物の候補を出す。', 'ルール監視': 'お金の上限・就寝時刻・毎日チェックの3種類。違反はキサキが通達、毎週月曜にアコが週報。',
+  '勉強': '単語帳を間隔反復で復習（キキョウはカード、ケイは4択）。文章を貼るとAIがカードを作る。', '趣味ニュース': 'サッカー・ゲーム・アニメの新着を毎朝7時に5件。ジャンルは自由に変えられる。', '料理': '冷蔵庫の期限を見張り、食材から楽天レシピで献立を探す。作った記録とお気に入り。', 'お出かけ': 'いつもの路線の遅延を見張り、予定の前の晩に天気と一緒に案内。行きたい場所リスト。',
 };
 const APP_COL = ['linear-gradient(135deg,#3b4fb8,#6b7fe0)', 'linear-gradient(135deg,#1b4a35,#2f7a55)', 'linear-gradient(135deg,#e8383d,#ff6b6b)', 'linear-gradient(135deg,#2b3550,#55607e)', 'linear-gradient(135deg,#c13584,#f58529)', 'linear-gradient(135deg,#5865f2,#8891f2)', 'linear-gradient(135deg,#06c755,#4ade80)', 'linear-gradient(135deg,#ff0033,#ff5c7a)'];
 const appIcon = n => { const l = appLabel(n); let h = 0; for (const c of l) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<button class="ico" data-app="${esc(n)}"><i style="--c:${APP_COL[h % APP_COL.length]}">${esc(l.replace(/^YouTube /, 'YT ').charAt(0).toUpperCase())}</i>${esc(l)}</button>`; };
@@ -423,9 +480,10 @@ function board() {
     set('yuuka', L.allow != null ? { m: `今日使っていい額 ${yen(L.allow)}`, s: `残高 ${yen(L.balance)} ・ 給料日まで${L.paydayIn}日 ・ 今月 ${yen(L.month)}`, hot: L.allow < 1000 } : { m: `今月 ${yen(L.month)}`, s: '残高を教えると、今日使っていい額を出せます' });
     set('hina', { m: L.overdue.length ? `期限切れ ${L.overdue.length}件` : `やること ${L.tasks.length}件`, s: L.overdue.length ? L.overdue.slice(0, 2).map(x => x.n).join('・') : L.dueToday.length ? `今日まで ${L.dueToday.length}件` : '期限切れはありません', hot: !!L.overdue.length });
     set('noa', L.next ? { m: `${L.next.t.slice(11, 16)} ${L.next.n}`, s: `${+L.next.t.slice(5, 7)}/${+L.next.t.slice(8, 10)}${L.plans.length > 1 ? ` ・ ほかに ${L.plans.length - 1}件` : ''}` } : { m: '予定なし', s: '予定は会話かLINEで入れられます' });
-    set('mari', L.sleep ? { m: `昨夜 ${hm(L.sleep)}`, s: `2時まで あと${untilBed()}${L.avgSleep ? ` ・ 1週間の平均 ${hm(L.avgSleep)}` : ''}` } : { m: `2時まで あと${untilBed()}`, s: '睡眠はショートカットで記録できます' });
+    set('mari', L.sleep ? { m: `昨夜 ${hm(L.sleep)}`, s: `2時まで あと${untilBed()}${L.avgSleep ? ` ・ 1週間の平均 ${hm(L.avgSleep)}` : ''}` } : { m: `あと${untilBed()} で2時`, s: '睡眠はショートカットで記録できます' });
     set('miyako', L.subNext ? { m: `${L.subNext.s.name} ${L.subNext.in === 0 ? '今日' : L.subNext.in + '日後'}`, s: `サブスク ${L.subs.length}件 ・ 月 ${yen(L.subs.reduce((s, x) => s + (x.price || 0), 0))}` } : { m: 'サブスク 0件', s: 'アカウント管理は準備中' });
-    if (L.bday) set('hifumi', { m: `${L.bday.name}の誕生日まで ${L.bday.days}日`, s: '贈り物の候補はナギサに聞けます' });
+    lifeBoard(set);
+    if (L.bday) { const h = B.find(x => x.w[0] === 'hifumi'); set('hifumi', h && !h.sample ? { s: `${h.m} ・ ${L.bday.name}の誕生日まで ${L.bday.days}日` } : { m: `${L.bday.name}の誕生日まで ${L.bday.days}日`, s: '贈り物の候補はナギサに聞けます' }); }
   }
   if (L.wx) set('seia', { m: `${WMO(L.wx.code)} ${L.wx.max}° / ${L.wx.min}° ・ 降水${L.wx.rain}%`, s: L.wx.later >= 50 ? 'このあと雨が降りそう。傘を持っていって' : 'このあとも傘はいらない' });
   return B;
@@ -436,6 +494,7 @@ function evtMsg(id) {
     if (id === 'yuuka' && L.allow != null) return `先生！今日あと<b>${yen(L.allow)}</b>までですからね。`;
     if (id === 'hina') return L.overdue.length ? `期限切れのタスクが<b>${L.overdue.length}件</b>あるわ。今日中に片付けて。` : L.tasks.length ? `やることが<b>${L.tasks.length}件</b>残ってる。` : null;
     if (id === 'noa' && L.next) return `<b>${L.next.t.slice(11, 16)}</b>から「${esc(L.next.n)}」がありますよ。`;
+    const le = lifeEvt(id); if (le) return le;
     if (id === 'miyako' && L.subNext && L.subNext.in <= 3) return `${esc(L.subNext.s.name)}の更新が<b>${L.subNext.in === 0 ? '今日' : L.subNext.in + '日後'}</b>です。`;
   }
   if (id === 'seia' && L.wx) return `今日は<b>${WMO(L.wx.code)}</b>、最高${L.wx.max}°。${L.wx.later >= 50 ? '<b>傘</b>を持っていくといい。' : '傘はいらないよ。'}`;
@@ -475,7 +534,7 @@ function applyPresence() {
   closeBubble();
   if (place === 'lobby') {
     present.forEach(({ id }) => { const c = CH[id], sp = SPOT[SM[id].spot] || [0, 0]; c.visible = true; c.position.set(sp[0], 0, sp[1]); c.userData.base.set(sp[0], 0, sp[1]); anim(c, 'idle', { fade: 0 }); ensurePuppet(id); });
-    for (const id in OSHI_L) OSHI_L[id].visible = !!present.find(o => o.id === id);
+    showOshi();
   } else if (place !== 'ops') {
     const id = place, c = CH[id];
     if (!present.find(o => o.id === id)) {
@@ -516,13 +575,14 @@ function renderHud() {
       <div class="nm"><div class="en"><em>${s.id.toUpperCase()}</em>'s ROOM</div><button class="info" id="rInfo">i</button></div>
       <div class="ja">${s.n}の部屋 ・ ${s.role}</div><div class="ln"></div>
       <button class="back gl" id="rBack"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>MOVE</button>
-      <div class="chips"><span class="gl"><b>STATUS</b>${p.sleep ? '就寝中' : away ? 'ロビーにいる' : '在室'}</span><span class="gl"><b>ITEM</b>${s.item}</span></div>`;
+      <div class="chips"><span class="gl"><b>STATUS</b>${p.sleep ? '就寝中' : away ? 'ロビーにいる' : '在室'}</span><span class="gl"><b>ITEM</b>${s.item}</span>${p.sleep ? '' : `<button class="gl chipbtn" id="rCall">${away ? '自室に戻す' : 'ロビーへ呼ぶ'}</button>`}</div>`;
     $('#rInfo').onclick = () => openInfo(place); $('#rBack').onclick = openMove;
+    $('#rCall') && ($('#rCall').onclick = () => { if (away) { sendHome(place); applyPresence(); } else callLobby(place); });
     const d = $('#dock'); d.style.setProperty('--thc', shade(s.th, 0.85));
     d.innerHTML = `<div class="r3"><span class="lbl">${apps.length ? 'APPS' : 'TALK'}</span><span class="lbl" style="letter-spacing:.12em">${s.n}</span></div>
       <div class="r4">${apps.length ? apps.map(appIcon).join('') : `<div class="say0">${away ? `${s.n}は今ロビーにいます` : p.sleep ? 'すやすや眠っています' : (evtMsg(place) || '').replace(/<[^>]+>/g, '')}</div>`}
-      <button class="talk3" id="dTalk"><i style="background-image:url(${face(place)})"></i>話す</button></div>`;
-    bindApps(d); $('#dTalk').onclick = () => openTalk(place);
+      ${ACTIONS[place] ? `<button class="talk3 wk" id="dWork"><i><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></svg></i>${ACTIONS[place][0]}</button>` : ''}<button class="talk3" id="dTalk"><i style="background-image:url(${face(place)})"></i>話す</button></div>`;
+    bindApps(d); $('#dTalk').onclick = () => openTalk(place); $('#dWork') && ($('#dWork').onclick = () => ACTIONS[place][1]());
   }
 }
 function untilBed() { if (sim.h >= 2 && sim.h < 7) return '0:00'; const now = sim.h * 60 + sim.m, bed = 26 * 60, m = ((bed - now) % 1440 + 1440) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }
@@ -574,7 +634,7 @@ function tapChar(id) {
     if (id === 'seia') { flags.weatherDone = true; store.set('flags', flags); }
     showBubble(id, msg, [['一覧を見る', openBoard], ['話しかける', () => openTalk(id)]]);
     setTimeout(() => { if (!u.queue.length) { u.queue = [[u.base.x, u.base.z]]; nextStep(c); } }, 400);
-  } else showBubble(id, GREET[id] || '先生。', [['話しかける', () => openTalk(id)], ...(place === 'lobby' ? [['部屋へ行く', () => goPlace(id)]] : []), ['着替え', () => openDress(id)]]);
+  } else showBubble(id, GREET[id] || '先生。', [['話しかける', () => openTalk(id)], ['着替え', () => openDress(id)], ...(place === 'lobby' ? [['自室へ帰す', () => sendHome(id)], ['部屋を見る', () => goPlace(id)]] : [['ロビーへ呼ぶ', () => callLobby(id)]])]);
 }
 
 // ================= 担当の操作（GASに送る）=================
@@ -611,7 +671,10 @@ function openPlans() {
       const at = v.replace('T', ' ').replace(/-/g, '/'); const j = await Sync.act({ a: 'plan', text: n, at }); if (j) { toast('ノア：記録しておきますね'); await Sync.pull(true); openPlans(); } };
   }, { tall: true });
 }
-const ACTIONS = { yuuka: ['帳簿', openLedger], hina: ['タスク', openTasks], shiroko: ['タスク', openTasks], noa: ['予定帳', openPlans] };
+const ACTIONS = { yuuka: ['帳簿', openLedger], hina: ['タスク', openTasks], shiroko: ['タスク', openTasks], noa: ['予定帳', openPlans],
+  rio: ['備品', openSupply], ibuki: ['備品', openSupply], hifumi: ['買い物', openBuy], kisaki: ['規則', openRules], ako: ['規則', openRules],
+  kikyou: ['復習', () => openStudy('flip')], kei: ['4択', () => openStudy('quiz')], miyo: ['台所', () => openKitchen('book')], nico: ['献立', () => openKitchen('fridge')],
+  iroha: ['ニュース', openNews], hikari: ['お出かけ', openOut], nozomi: ['お出かけ', openOut] };
 
 // ================= 会話 =================
 function openTalk(id) {
@@ -782,11 +845,12 @@ function openSim() {
     <input type="range" min="0" max="23" value="${sim.h}" id="simR"></div>
     <div class="grp" style="margin-top:10px">${[['weatherDone', 'セイアが天気を言い終えた'], ['overdue', '期限切れタスクがある'], ['violation', 'ルール違反がある'], ['lowSupply', '備品が切れそう']].map(([k, l]) => `<div class="row"><div class="grow">${l}</div><button class="tog ${flags[k] ? 'on' : ''}" data-k="${k}"></button></div>`).join('')}</div>
     <div class="sec"><span class="lbl">WHY ・ ロビーにいる理由</span></div><div class="grp" id="why"></div>
-    <div class="btns"><button class="btn" id="simNow">現在時刻に戻す</button><button class="btn p" id="simEv">報告イベントを起こす</button></div>`, b => {
+    <div class="btns"><button class="btn" id="simNow">現在時刻に戻す</button><button class="btn" id="simRst">交代をリセット</button><button class="btn p" id="simEv">報告イベントを起こす</button></div>`, b => {
     const upd = () => { $('#simH').textContent = sim.h + ':00'; setTime(); applyPresence(); Audio.play(bgmForPlace()); $('#why').innerHTML = pres().sleep ? '<div class="row">2:00〜7:00 は全員自室で就寝</div>' : present.map(o => `<div class="row">${av(o.id)}<div class="grow"><b>${SM[o.id].n}</b><div class="r">${o.why}</div></div></div>`).join(''); };
     $('#simR').oninput = e => { sim.live = false; sim.h = +e.target.value; sim.m = 0; upd(); };
     b.querySelectorAll('.tog').forEach(t => t.onclick = () => { flags[t.dataset.k] = !flags[t.dataset.k]; store.set('flags', flags); t.classList.toggle('on'); upd(); });
     $('#simNow').onclick = () => { sim.live = true; const d = new Date(); sim.h = d.getHours(); sim.m = d.getMinutes(); $('#simR').value = sim.h; upd(); };
+    $('#simRst').onclick = () => { store.set('roster', null); upd(); toast('交代をリセットしました'); };
     $('#simEv').onclick = () => { closeSheet(); setTab('room'); if (place !== 'lobby') goPlace('lobby'); fireEvent(); };
     upd();
   });
@@ -804,6 +868,7 @@ function fireEvent() {
 }
 function nextStep(c) {
   const u = c.userData, q = u.queue.shift(); if (q === undefined) { u.target = null; u.want = 0; return; }
+  if (q === 'leave') { c.visible = false; u.target = null; u.mode = 'idle'; return; }
   if (q === 'wait') { u.target = null; u.want = Math.PI * 0.85; u.mode = 'idle'; anim(c, 'idle'); u.pending = u.msg; setBang(u.s.id, true); return; }   // 先生の机の前で待つ
   u.target = new THREE.Vector3(q[0], 0, q[1]); u.mode = 'walk'; anim(c, 'walk');
 }
@@ -906,10 +971,11 @@ function renderSet() {
     ${Object.keys(APPS).map(id => `<div class="row" style="align-items:flex-start">${av(id, 26)}<div class="grow"><b>${SM[id].n}</b><div style="margin-top:5px;display:flex;flex-wrap:wrap;gap:4px">${appsOf(id).map(n => `<span class="pill">${esc(n)}</span>`).join('')}</div></div><button class="btn" data-eapp="${id}">編集</button></div>`).join('')}
   </div>
   <div class="sec"><span class="lbl">RULES ・ ルール</span><span class="lbl" style="letter-spacing:.1em">キサキ・アコ</span></div><div class="grp">
-    ${RULES.map(r => `<div class="row"><div class="grow"><b>${r[0]}</b><div class="r">担当：${r[1]}</div></div><span class="pill ${r[3]}">${r[2]}</span></div>`).join('')}
+    ${LF() ? (LF().rules.length ? LF().rules.map(r => `<div class="row"><div class="grow"><b>${esc(r.n)}</b><div class="r">${esc(r.now)}</div></div><span class="pill ${r.ok === false ? 'w' : r.ok ? 'a' : ''}">${r.ok === false ? '違反' : r.ok ? '守れている' : '未判定'}</span></div>`).join('') : '<div class="row r">規則はまだありません</div>') : RULES.map(r => `<div class="row"><div class="grow"><b>${r[0]}</b><div class="r">担当：${r[1]}</div></div><span class="pill ${r[3]}">${r[2]}</span></div>`).join('')}
+    <div class="row"><button class="btn" id="setRules">キサキの規則を開く</button></div>
   </div>
   <div class="sec"><span class="lbl">SUPPLY ・ 備品</span><span class="lbl" style="letter-spacing:.1em">今の量÷1日の消費量</span></div><div class="grp">
-    ${SUP.map(([n, q, p, u]) => { const d = Math.floor(q / p); return `<div class="row"><div class="grow"><b>${n}</b><div class="r">今 ${q}${u} ・ 1日 ${p}${u}</div><div class="bar"><i class="${d <= 3 ? 'w' : ''}" style="width:${Math.min(100, d / 30 * 100)}%"></i></div></div><span class="pill ${d <= 3 ? 'w' : ''}">あと${d}日</span></div>`; }).join('')}
+    ${LF() ? (LF().stock.length ? LF().stock.map(r => `<div class="row"><div class="grow"><b>${esc(r.n)}</b><div class="r">今 ${r.now}${esc(r.u)} ・ 1日 ${r.use}${esc(r.u)}</div><div class="bar"><i class="${r.left != null && r.left <= 7 ? 'w' : ''}" style="width:${r.left == null ? 100 : Math.min(100, r.left / 30 * 100)}%"></i></div></div><span class="pill ${r.left != null && r.left <= 7 ? 'w' : ''}">${r.left == null ? '—' : 'あと' + r.left + '日'}</span></div>`).join('') : '<div class="row r">備品はまだありません</div>') + '<div class="row"><button class="btn" id="setSup">リオの備品を開く</button></div>' : SUP.map(([n, q, p, u]) => { const d = Math.floor(q / p); return `<div class="row"><div class="grow"><b>${n}</b><div class="r">今 ${q}${u} ・ 1日 ${p}${u}</div><div class="bar"><i class="${d <= 3 ? 'w' : ''}" style="width:${Math.min(100, d / 30 * 100)}%"></i></div></div><span class="pill ${d <= 3 ? 'w' : ''}">あと${d}日</span></div>`; }).join('')}
   </div>
   <div class="sec"><span class="lbl">TV</span></div><div class="grp" style="padding:12px 14px">
     <div class="seg">${[['auto', '自動（推奨）'], ['1080', '1080p固定'], ['4k', '4K固定']].map(([k, l]) => `<button class="${tvq === k ? 'on' : ''}" data-q="${k}">${l}</button>`).join('')}</div>
@@ -927,6 +993,7 @@ function renderSet() {
     const id = b.dataset.eapp, v = prompt(`${SM[id].n}のアプリ（ショートカット名を「,」区切り）`, appsOf(id).join(', '));
     if (v == null) return; store.set('apps_' + id, v.split(',').map(x => x.trim()).filter(Boolean)); renderSet(); if (place === id) renderHud();
   });
+  $('#setRules') && ($('#setRules').onclick = openRules); $('#setSup') && ($('#setSup').onclick = openSupply);
   $('#tOut').onclick = e => { const v = !store.get('outfitRandom', true); store.set('outfitRandom', v); e.target.classList.toggle('on', v); Object.keys(CH).forEach(id => CH[id].visible && ensurePuppet(id)); };
   $('#wallNew').onclick = openWallMaker;
   drawWallList();
@@ -995,7 +1062,7 @@ let lastMin = -1, lastNow = 0;
 setTime(); goPlace('lobby'); onResize(); camHome(false);
 Sync.pull(true); setInterval(() => Sync.pull(), 5 * 60e3); document.addEventListener('visibilitychange', () => { if (!document.hidden) Sync.pull(); });
 renderer.setAnimationLoop(now => {
-  if (sim.live) { const d = new Date(); sim.m = d.getMinutes(); $('#sec').textContent = String(d.getSeconds()).padStart(2, '0'); if (d.getHours() !== sim.h) { sim.h = d.getHours(); if (!meeting) applyPresence(); } if (sim.m !== lastMin) { lastMin = sim.m; setTime(); } }
+  if (sim.live) { const d = new Date(); sim.m = d.getMinutes(); $('#sec').textContent = String(d.getSeconds()).padStart(2, '0'); if (d.getHours() !== sim.h) { sim.h = d.getHours(); if (!meeting) reconcile(); } if (sim.m !== lastMin) { lastMin = sim.m; setTime(); } }
   if (fly) { const k = Math.min(1, (now - fly.t0) / fly.ms), e = ease(k); controls.target.lerpVectors(fly.fT, fly.tT, e); camera.position.lerpVectors(fly.fC, fly.tC, e); if (k >= 1) fly = null; }
   const tv = document.body.classList.contains('tvmode');
   if (tv && !fly) { tour += 0.0016; controls.target.set(Math.sin(tour) * 2.2 + 0.4, 0.6, Math.cos(tour * 0.7) * 1.2 - 1.2); camera.position.copy(controls.target).add(OFFDIR.clone().multiplyScalar(17 + Math.sin(tour * 0.5) * 2)); }
@@ -1039,3 +1106,264 @@ renderer.setAnimationLoop(now => {
   for (const e of meet.els) { const [x, y] = proj(CH[e.id], H(e.id) + 0.55); e.el.style.left = Math.min(innerWidth - 90, Math.max(90, x)) + 'px'; e.el.style.top = y + 'px'; }
   for (const v of meet.votes) { const [x, y] = proj(CH[v.id], H(v.id) + 0.4); v.el.style.left = x + 'px'; v.el.style.top = y + 'px'; }
 });
+
+// ================= 生徒の仕事（v1.4：備品・買い物・ルール・勉強・料理・ニュース・お出かけ）=================
+var GO_SVG = '<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+var EXP_CATS = ['すべて', 'コンビニ', '食費', '飲み', '交通', '日用品', 'サブスク', 'ゲーム', '服・美容', 'その他'];
+function LF() { return Sync.st && Sync.st.life || null; }
+function needLife() {
+  if (!Sync.conf) return '<div class="infob">設定の CONNECT でGASにつなぐと使えます。</div>';
+  if (!LF()) return '<div class="infob">GASを v1.4 に更新すると使えます（読み込み直しても出ないときは、GASの「新しいデプロイ」を確認してください）。</div>';
+  return '';
+}
+async function lifeDo(params, msg, reopen) {
+  const j = await Sync.act(params); if (!j) return null;
+  if (msg) toast(msg); await Sync.pull(true); reopen && reopen(); return j;
+}
+function lifeEmpty(t) { return `<div class="row r">${t}</div>`; }
+function delBtn(attr, id) { return `<button class="xbtn" ${attr}="${esc(id)}" aria-label="削除">×</button>`; }
+
+// ---------- 備品（リオ・イブキ） ----------
+var supEdit = null;
+function openSupply() {
+  const n = needLife(); if (n) return openSheet('SUPPLY', 'リオ・イブキの備品', n);
+  const L = LF(), e = supEdit && L.stock.find(x => x.id === supEdit) || null;
+  openSheet('SUPPLY', 'リオ・イブキの備品', `
+    <div class="sec"><span class="lbl">${e ? 'EDIT ・ 編集' : 'ADD ・ 登録'}</span><span class="lbl" style="letter-spacing:.1em">今の量 ÷ 1日の消費量</span></div>
+    <div class="grp" style="padding:10px 14px">
+      <div class="inp" style="margin-top:0"><input id="spN" placeholder="品名（例：洗剤）" value="${esc(e ? e.n : '')}"></div>
+      <div class="inp"><input id="spQ" inputmode="decimal" placeholder="今の量" value="${e ? e.now : ''}"><input id="spU" placeholder="単位（個・ml）" value="${esc(e ? e.u : '')}"></div>
+      <div class="inp"><input id="spUse" inputmode="decimal" placeholder="1日に使う量" value="${e ? e.use : ''}"><button class="go" id="spGo">${GO_SVG}</button></div>
+      <div class="note" style="margin:8px 2px 0">例：ティッシュ 5箱・1日0.2箱（5日で1箱）。残り7日で買い物リストへ、3日でLINEでお知らせします。${e ? ' <a id="spCancel">編集をやめる</a>' : ''}</div>
+    </div>
+    <div class="sec"><span class="lbl">STOCK ・ ${L.stock.length}品</span></div>
+    <div class="grp">${L.stock.length ? L.stock.map(r => { const d = r.left == null ? null : r.left, w = d != null && d <= (r.warn || 7);
+      return `<div class="row" style="flex-wrap:wrap"><div class="grow"><b>${esc(r.n)}</b><div class="r">今 ${r.now}${esc(r.u)} ・ 1日 ${r.use}${esc(r.u)}</div><div class="bar"><i class="${w ? 'w' : ''}" style="width:${d == null ? 100 : Math.min(100, d / 30 * 100)}%"></i></div></div>
+        <span class="pill ${w ? 'w' : ''}">${d == null ? '—' : 'あと' + d + '日'}</span>
+        <div class="minirow"><button class="btn" data-rf="${esc(r.id)}">補充</button><button class="btn" data-ed="${esc(r.id)}">編集</button>${delBtn('data-del', r.id)}</div>
+        <div class="inp rf" data-rfb="${esc(r.id)}" style="display:none;width:100%"><input inputmode="decimal" placeholder="足す量（${esc(r.u)}）"><button class="go">${GO_SVG}</button></div></div>`; }).join('') : lifeEmpty('まだ登録がありません')}</div>`, b => {
+    $('#spGo').onclick = () => { const q = { a: 'stock', id: e ? e.id : '', n: $('#spN').value.trim(), q: $('#spQ').value, u: $('#spU').value.trim() || '個', use: $('#spUse').value };
+      if (!q.n || q.q === '') return toast('品名と今の量を入れてください'); supEdit = null; lifeDo(q, 'リオ：登録したわ', openSupply); };
+    $('#spCancel') && ($('#spCancel').onclick = () => { supEdit = null; openSupply(); });
+    b.querySelectorAll('[data-rf]').forEach(x => x.onclick = () => { const f = b.querySelector(`[data-rfb="${x.dataset.rf}"]`); f.style.display = f.style.display === 'none' ? 'flex' : 'none'; f.querySelector('input').focus(); });
+    b.querySelectorAll('[data-rfb]').forEach(f => f.querySelector('.go').onclick = () => { const v = f.querySelector('input').value; if (!v) return; lifeDo({ a: 'refill', id: f.dataset.rfb, add: v }, 'イブキ：ほじゅうしたよ！', openSupply); });
+    b.querySelectorAll('[data-ed]').forEach(x => x.onclick = () => { supEdit = x.dataset.ed; openSupply(); });
+    b.querySelectorAll('[data-del]').forEach(x => x.onclick = () => lifeDo({ a: 'delstock', id: x.dataset.del }, '削除しました', openSupply));
+  }, { tall: true });
+}
+
+// ---------- 買い物（ヒフミ） ----------
+function openBuy() {
+  const n = needLife(); if (n) return openSheet('SHOPPING', 'ヒフミの買い物リスト', n);
+  const L = LF();
+  openSheet('SHOPPING', 'ヒフミの買い物リスト', `
+    <div class="inp" style="margin-top:0"><input id="byN" placeholder="買うもの"><button class="go" id="byGo">${GO_SVG}</button></div>
+    <div class="sec"><span class="lbl">LIST ・ ${L.buy.length}件</span><span class="lbl" style="letter-spacing:.1em">備品・料理から自動で入ります</span></div>
+    <div class="grp">${L.buy.length ? L.buy.map(x => `<div class="row"><div class="grow"><b>${esc(x.n)}</b><div class="r">${esc(x.src)} ・ ${esc(x.t.slice(5))}</div></div><button class="btn" data-bt="${esc(x.id)}">買った</button></div>`).join('') : lifeEmpty('買うものはありません')}</div>`, b => {
+    $('#byGo').onclick = () => { const v = $('#byN').value.trim(); if (v) lifeDo({ a: 'buy', n: v }, 'ヒフミ：メモしました！', openBuy); };
+    b.querySelectorAll('[data-bt]').forEach(x => x.onclick = () => lifeDo({ a: 'bought', id: x.dataset.bt }, 'ヒフミ：おつかれさまです！', openBuy));
+  }, { tall: true });
+}
+
+// ---------- ルール監視（キサキ・アコ） ----------
+var ruleK = 'money';
+function ruleRow(r) {
+  const pill = r.ok === true ? '<span class="pill a">守れている</span>' : r.ok === false ? '<span class="pill w">違反</span>' : '<span class="pill">未判定</span>';
+  const kind = r.k === 'money' ? `${esc(r.c)} ・ ${esc(r.note)}` : r.k === 'time' ? esc(r.note) : '毎日チェック';
+  return `<div class="row" style="flex-wrap:wrap"><div class="grow"><b>${esc(r.n)}</b><div class="r">${kind} ・ ${esc(r.now)}${r.rate != null ? ` ・ 1週間 ${r.rate}%` : ''}</div></div>${pill}${delBtn('data-dr', r.id)}
+    ${r.k === 'check' ? `<div class="minirow" style="width:100%"><button class="btn ${r.ok === true ? 'p' : ''}" data-ck="${esc(r.id)}" data-v="1">できた</button><button class="btn ${r.ok === false ? 'p' : ''}" data-ck="${esc(r.id)}" data-v="0">できなかった</button></div>` : ''}</div>`;
+}
+function openRules() {
+  const n = needLife(); if (n) return openSheet('RULES', 'キサキ・アコの規則', n);
+  const L = LF(), bad = L.rules.filter(r => r.ok === false).length;
+  openSheet('RULES', 'キサキ・アコの規則', `
+    <div class="infob">${av('kisaki', 18)} ${L.rules.length ? (bad ? `違反が<b>${bad}件</b>ある。改めるように。` : '今のところ、規則は守られておる。') : '先生、まずは守る規則を定めよ。'}</div>
+    <div class="sec"><span class="lbl">ADD ・ 規則を定める</span></div>
+    <div class="grp" style="padding:10px 14px">
+      <div class="seg" id="rkSeg">${[['money', 'お金の上限'], ['time', '就寝時刻'], ['check', '毎日チェック']].map(([k, t]) => `<button data-k="${k}" class="${ruleK === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      <div class="inp"><input id="rlN" placeholder="${ruleK === 'money' ? '例：コンビニは週3,000円まで' : ruleK === 'time' ? '例：24時までに寝る' : '例：筋トレ10分'}"></div>
+      ${ruleK === 'money' ? `<div class="inp"><select id="rlC">${EXP_CATS.map(c => `<option>${c}</option>`).join('')}</select><select id="rlP" style="max-width:70px"><option value="d">1日</option><option value="w" selected>1週</option><option value="m">1か月</option></select><input id="rlL" inputmode="numeric" placeholder="上限円" style="max-width:90px"></div>` : ''}
+      ${ruleK === 'time' ? `<div class="inp"><span class="r" style="white-space:nowrap">この時刻までに寝る</span><input id="rlT" type="time" value="00:00"></div><div class="note" style="margin:8px 2px 0">夜の充電・おやすみ電話のショートカットで判定します。</div>` : ''}
+      <div class="btns" style="margin-top:10px"><button class="btn p" id="rlGo">定める</button></div>
+    </div>
+    <div class="sec"><span class="lbl">RULES ・ ${L.rules.length}件</span><span class="lbl" style="letter-spacing:.1em">月曜にアコが週報</span></div>
+    <div class="grp">${L.rules.length ? L.rules.map(ruleRow).join('') : lifeEmpty('規則はまだありません')}</div>`, b => {
+    b.querySelectorAll('#rkSeg button').forEach(x => x.onclick = () => { ruleK = x.dataset.k; openRules(); });
+    $('#rlGo').onclick = () => { const q = { a: 'rule', k: ruleK, n: $('#rlN').value.trim() };
+      if (ruleK === 'money') Object.assign(q, { c: $('#rlC').value, per: $('#rlP').value, lim: $('#rlL').value });
+      if (ruleK === 'time') q.at = $('#rlT').value || '00:00';
+      if (!q.n) return toast('規則の名前を入れてください'); if (ruleK === 'money' && !q.lim) return toast('上限の金額を入れてください');
+      lifeDo(q, 'アコ：記録しました', openRules); };
+    b.querySelectorAll('[data-ck]').forEach(x => x.onclick = () => lifeDo({ a: 'rulechk', id: x.dataset.ck, ok: x.dataset.v === '1' }, x.dataset.v === '1' ? 'キサキ：うむ、よくやった' : 'アコ：記録しました。明日は守りましょう', openRules));
+    b.querySelectorAll('[data-dr]').forEach(x => x.onclick = () => lifeDo({ a: 'delrule', id: x.dataset.dr }, '削除しました', openRules));
+  }, { tall: true });
+}
+
+// ---------- 勉強（キキョウ・ケイ） ----------
+var study = { deck: null, cards: [], i: 0, show: false, mode: 'flip', done: 0, ok: 0 };
+function openStudy(mode) {
+  if (mode) study.mode = mode;
+  const n = needLife(); if (n) return openSheet('STUDY', 'キキョウ・ケイの勉強', n);
+  const S0 = LF().study;
+  openSheet('STUDY', 'キキョウ・ケイの勉強', `
+    <div class="infob">${av(study.mode === 'quiz' ? 'kei' : 'kikyou', 18)} ${S0.due ? (study.mode === 'quiz' ? `今日の出題は<b>${S0.due}問</b>です。始めますか、先生。` : `今日の復習、<b>${S0.due}枚</b>。……やるなら付き合う。`) : '今日の復習は終わってる。新しいカードを足す？'}</div>
+    <div class="seg" style="margin-top:12px" id="stSeg"><button data-m="flip" class="${study.mode === 'flip' ? 'on' : ''}">カード（キキョウ）</button><button data-m="quiz" class="${study.mode === 'quiz' ? 'on' : ''}">4択（ケイ）</button></div>
+    <div class="sec"><span class="lbl">DECKS ・ 単語帳</span></div>
+    <div class="grp">${S0.decks.length ? S0.decks.map(d => `<div class="row"><div class="grow"><b>${esc(d.n)}</b><div class="r">全${d.total}枚 ・ 今日 ${d.due}枚</div></div><button class="btn ${d.due ? 'p' : ''}" data-go="${esc(d.id)}">${d.due ? '始める' : '全部やる'}</button><button class="btn" data-dk="${esc(d.id)}">カード</button></div>`).join('') : lifeEmpty('単語帳がありません')}</div>
+    <div class="inp"><input id="dkN" placeholder="新しい単語帳の名前"><button class="go" id="dkGo">${GO_SVG}</button></div>`, b => {
+    b.querySelectorAll('#stSeg button').forEach(x => x.onclick = () => openStudy(x.dataset.m));
+    $('#dkGo').onclick = () => { const v = $('#dkN').value.trim(); if (v) lifeDo({ a: 'deck', n: v }, 'キキョウ：作った', () => openStudy()); };
+    b.querySelectorAll('[data-go]').forEach(x => x.onclick = () => startReview(x.dataset.go));
+    b.querySelectorAll('[data-dk]').forEach(x => x.onclick = () => openDeck(x.dataset.dk));
+  }, { tall: true });
+}
+async function openDeck(id) {
+  const d = LF().study.decks.find(x => x.id === id); if (!d) return openStudy();
+  const j = await Sync.act({ a: 'cards', d: id }); const cards = j ? j.cards : [];
+  openSheet('DECK', d.n, `
+    <div class="sec"><span class="lbl">ADD ・ まとめて追加</span><span class="lbl" style="letter-spacing:.1em">1行1枚「問題,答え」</span></div>
+    <textarea id="cdT" class="ta" rows="4" placeholder="apple,りんご&#10;民法の成年年齢,18歳"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn p" id="cdGo">追加</button></div>
+    <div class="sec"><span class="lbl">AI ・ 文章からカードを作る</span><span class="lbl" style="letter-spacing:.1em">最大20枚</span></div>
+    <textarea id="aiT" class="ta" rows="4" placeholder="教科書やメモの文章を貼り付け"></textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="aiGo">ケイに作ってもらう</button></div>
+    <div class="sec"><span class="lbl">CARDS ・ ${cards.length}枚</span></div>
+    <div class="grp">${cards.length ? cards.slice(-60).reverse().map(c => `<div class="row"><div class="grow"><b>${esc(c.q)}</b><div class="r">${esc(c.a)} ・ Lv${c.lv} ・ 次 ${esc(c.nx.slice(5))}</div></div>${delBtn('data-dc', c.id)}</div>`).join('') : lifeEmpty('カードがありません')}</div>
+    <div class="btns" style="margin-top:14px"><button class="btn" id="dkBack">‹ 単語帳へ</button><button class="btn" id="dkDel" style="margin-left:auto;color:var(--hot)">この単語帳を消す</button></div>`, b => {
+    $('#cdGo').onclick = async () => { const v = $('#cdT').value.trim(); if (!v) return; const r = await lifeDo({ a: 'cardadd', d: id, lines: v }); if (r) { toast(`キキョウ：${r.n}枚、足した`); openDeck(id); } };
+    $('#aiGo').onclick = async () => { const v = $('#aiT').value.trim(); if (!v) return; $('#aiGo').textContent = '作成中…'; const r = await lifeDo({ a: 'cardai', d: id, text: v }); if (r) { toast(`ケイ：${r.n}枚、作成しました`); openDeck(id); } else $('#aiGo').textContent = 'ケイに作ってもらう'; };
+    b.querySelectorAll('[data-dc]').forEach(x => x.onclick = () => lifeDo({ a: 'delcard', id: x.dataset.dc }, '削除しました', () => openDeck(id)));
+    $('#dkBack').onclick = () => openStudy();
+    $('#dkDel').onclick = () => { if ($('#dkDel').dataset.sure) lifeDo({ a: 'deldeck', id }, '単語帳を消しました', () => openStudy()); else { $('#dkDel').dataset.sure = 1; $('#dkDel').textContent = 'もう一度押すと消えます'; } };
+  }, { tall: true });
+}
+async function startReview(deckId) {
+  const j = await Sync.act({ a: 'cards', d: deckId }); if (!j) return;
+  const t = ymdNow(); let cs = j.cards.filter(c => c.nx <= t); if (!cs.length) cs = j.cards.slice();
+  if (!cs.length) return toast('カードがありません');
+  cs.sort(() => Math.random() - .5);
+  Object.assign(study, { deck: deckId, all: j.cards, cards: cs.slice(0, 30), i: 0, show: false, done: 0, ok: 0 });
+  drawReview();
+}
+function quizChoices(c) {
+  const others = [...new Set(study.all.filter(x => x.id !== c.id && x.a !== c.a).map(x => x.a))].sort(() => Math.random() - .5).slice(0, 3);
+  return others.length < 3 ? null : [c.a, ...others].sort(() => Math.random() - .5);
+}
+function drawReview() {
+  const c = study.cards[study.i], who = study.mode === 'quiz' ? 'kei' : 'kikyou';
+  if (!c) return openSheet('RESULT', '今日の結果', `<div class="flash"><div class="fq en">${study.ok} / ${study.done}</div><div class="fa">${av(who, 22)} ${study.mode === 'quiz' ? (study.ok === study.done ? '全問正解です。さすがですね、先生。' : '間違えたものは、明日また出題します。') : (study.ok === study.done ? '……全部覚えてた。やるじゃん。' : '覚えてなかったのは、明日また出す。')}</div></div><div class="btns"><button class="btn p" id="rvEnd">単語帳へ</button></div>`, () => { $('#rvEnd').onclick = () => { Sync.pull(true).then(() => openStudy()); }; }, { tall: true });
+  const ch = study.mode === 'quiz' ? quizChoices(c) : null;
+  openSheet(study.mode === 'quiz' ? 'QUIZ' : 'REVIEW', `${study.i + 1} / ${study.cards.length}`, `
+    <div class="flash"><div class="fk">${av(who, 18)} ${who === 'kei' ? 'ケイの出題' : 'キキョウの復習'}</div><div class="fq">${esc(c.q)}</div>
+      ${ch ? `<div class="choices">${ch.map((a, i) => `<button class="btn" data-ch="${i}">${esc(a)}</button>`).join('')}</div>` : study.show ? `<div class="fa">${esc(c.a)}</div>` : '<button class="btn p" id="rvShow" style="margin-top:18px">答えを見る</button>'}</div>
+    ${!ch && study.show ? '<div class="btns"><button class="btn" id="rvNg">まだ</button><button class="btn p" id="rvOk">覚えてた</button></div>' : ''}`, b => {
+    const ans = ok => { study.done++; if (ok) study.ok++; Sync.act({ a: 'review', id: c.id, ok }); study.i++; study.show = false; setTimeout(drawReview, ch ? 650 : 0); };
+    $('#rvShow') && ($('#rvShow').onclick = () => { study.show = true; drawReview(); });
+    $('#rvOk') && ($('#rvOk').onclick = () => ans(true)); $('#rvNg') && ($('#rvNg').onclick = () => ans(false));
+    b.querySelectorAll('[data-ch]').forEach(x => x.onclick = () => { const ok = ch[+x.dataset.ch] === c.a; b.querySelectorAll('[data-ch]').forEach(y => { if (ch[+y.dataset.ch] === c.a) y.classList.add('p'); y.disabled = true; }); if (!ok) x.classList.add('ng'); ans(ok); });
+  }, { tall: true });
+}
+
+// ---------- 料理（ミヨ・ニコ） ----------
+var kitTab = 'fridge', rcpRes = null;
+function openKitchen(tabName) {
+  if (tabName) kitTab = tabName;
+  const n = needLife(); if (n) return openSheet('KITCHEN', 'ミヨ・ニコの台所', n);
+  const L = LF(), D = L.dish, want = D.filter(x => x.k === 'want'), fav = D.filter(x => x.k === 'fav'), log = D.filter(x => x.k === 'log').slice().reverse();
+  const dishRow = x => `<div class="row">${x.img ? `<i class="thumb" style="background-image:url('${esc(x.img)}')"></i>` : ''}<div class="grow"><b>${esc(x.n)}</b><div class="r">${esc(x.t.slice(5, 10))}${x.url ? ` ・ <a href="${esc(x.url)}" target="_blank" rel="noopener">レシピ</a>` : ''}</div></div>${x.k === 'want' ? `<button class="btn" data-made="${esc(x.id)}">作った</button>` : ''}${delBtn('data-dd', x.id)}</div>`;
+  const body = kitTab === 'fridge' ? `
+      <div class="inp" style="margin-top:0"><input id="frN" placeholder="食材（例：鶏もも）"></div><div class="inp"><span class="r" style="white-space:nowrap">期限</span><input id="frL" type="date"><button class="go" id="frGo">${GO_SVG}</button></div>
+      <div class="sec"><span class="lbl">FRIDGE ・ ${L.fridge.length}品</span><span class="lbl" style="letter-spacing:.1em">タップで献立を探す</span></div>
+      <div class="grp">${L.fridge.length ? L.fridge.map(f => `<div class="row"><button class="grow" style="text-align:left" data-rw="${esc(f.n)}"><b>${esc(f.n)}</b><div class="r">${f.lim ? '期限 ' + esc(f.lim.slice(5)) : '期限なし'}</div></button>${f.left != null ? `<span class="pill ${f.left <= 1 ? 'w' : ''}">${f.left < 0 ? '切れ' : f.left === 0 ? '今日' : 'あと' + f.left + '日'}</span>` : ''}${delBtn('data-df', f.id)}</div>`).join('') : lifeEmpty('冷蔵庫は空です')}</div>`
+    : kitTab === 'menu' ? `
+      <div class="inp" style="margin-top:0"><input id="rcW" placeholder="食材や料理（例：キャベツ、豚肉、スープ）" value="${esc(rcpRes ? rcpRes.w : '')}"><button class="go" id="rcGo">${GO_SVG}</button></div>
+      ${rcpRes ? (rcpRes.items.length ? `<div class="sec"><span class="lbl">RECIPES ・ ${esc(rcpRes.cat)}</span><span class="lbl" style="letter-spacing:.1em">楽天レシピの人気順</span></div>${rcpRes.items.map((x, i) => `<div class="c rc"><i class="thumb big" style="background-image:url('${esc(x.img)}')"></i><span class="g"><div class="m">${esc(x.n)}</div><div class="s">${esc([x.time, x.cost].filter(Boolean).join(' ・ '))}</div><div class="s">${esc((x.mat || []).join('、'))}</div><div class="minirow"><a class="btn" href="${esc(x.url)}" target="_blank" rel="noopener">見る</a><button class="btn" data-sv="want" data-i="${i}">作りたい</button><button class="btn" data-sv="log" data-i="${i}">作った</button><button class="btn" data-sv="fav" data-i="${i}">♡</button></div></span></div>`).join('')}` : `<div class="infob">${av('nico', 18)} 「${esc(rcpRes.w)}」のレシピは見つからなかったわ。食材名を短くしてみて。</div>`) : `<div class="infob">${av('nico', 18)} 何を使う？ 冷蔵庫の食材をタップしても探せるわよ。</div>`}`
+    : `<div class="sec"><span class="lbl">WANT ・ 作りたい</span></div><div class="grp">${want.length ? want.map(dishRow).join('') : lifeEmpty('なし')}</div>
+       <div class="sec"><span class="lbl">FAVORITE ・ お気に入り</span></div><div class="grp">${fav.length ? fav.map(dishRow).join('') : lifeEmpty('なし')}</div>
+       <div class="sec"><span class="lbl">LOG ・ 作った記録 ${log.length}</span></div><div class="grp">${log.length ? log.slice(0, 20).map(dishRow).join('') : lifeEmpty('まだありません')}</div>
+       <div class="inp"><input id="dsN" placeholder="作ってみたい料理をメモ（本のレシピなど）"><button class="go" id="dsGo">${GO_SVG}</button></div>`;
+  openSheet('KITCHEN', 'ミヨ・ニコの台所', `<div class="seg" id="kSeg" style="margin-bottom:12px">${[['fridge', '冷蔵庫'], ['menu', '献立'], ['book', '記録']].map(([k, t]) => `<button data-k="${k}" class="${kitTab === k ? 'on' : ''}">${t}</button>`).join('')}</div>${body}`, b => {
+    b.querySelectorAll('#kSeg button').forEach(x => x.onclick = () => openKitchen(x.dataset.k));
+    $('#frGo') && ($('#frGo').onclick = () => { const v = $('#frN').value.trim(); if (v) lifeDo({ a: 'fridge', n: v, lim: $('#frL').value }, 'ニコ：入れといたわ', () => openKitchen()); });
+    b.querySelectorAll('[data-df]').forEach(x => x.onclick = () => lifeDo({ a: 'delfridge', id: x.dataset.df }, '使い切りました', () => openKitchen()));
+    b.querySelectorAll('[data-rw]').forEach(x => x.onclick = () => searchRcp(x.dataset.rw));
+    $('#rcGo') && ($('#rcGo').onclick = () => searchRcp($('#rcW').value.trim()));
+    b.querySelectorAll('[data-sv]').forEach(x => x.onclick = () => { const r = rcpRes.items[+x.dataset.i]; lifeDo({ a: 'dish', k: x.dataset.sv, n: r.n, url: r.url, img: r.img }, x.dataset.sv === 'log' ? 'ミヨ：……記録した。えらい' : x.dataset.sv === 'fav' ? 'ミヨ：お気に入りに入れた' : 'ニコ：作りたいリストに入れたわ', null); });
+    b.querySelectorAll('[data-made]').forEach(x => x.onclick = () => { const d = D.find(y => y.id === x.dataset.made); lifeDo({ a: 'dish', k: 'log', n: d.n, url: d.url, img: d.img }, 'ミヨ：……記録した。えらい', () => openKitchen()); });
+    b.querySelectorAll('[data-dd]').forEach(x => x.onclick = () => lifeDo({ a: 'deldish', id: x.dataset.dd }, '削除しました', () => openKitchen()));
+    $('#dsGo') && ($('#dsGo').onclick = () => { const v = $('#dsN').value.trim(); if (v) lifeDo({ a: 'dish', k: 'want', n: v }, 'ミヨ：メモした', () => openKitchen()); });
+  }, { tall: true });
+}
+async function searchRcp(w) {
+  if (!w) return; toast('ニコ：探してくるわね');
+  const j = await Sync.act({ a: 'rcp2', w }); if (!j) return;
+  rcpRes = { w, cat: j.cat || w, items: j.items || [] }; openKitchen('menu');
+}
+
+// ---------- 趣味ニュース（イロハ） ----------
+function openNews() {
+  const n = needLife(); if (n) return openSheet('NEWS', 'イロハの趣味ニュース', n);
+  const N = LF().news, today = ymdNow(), G = {};
+  (N.items || []).forEach(x => (G[x.g] = G[x.g] || []).push(x));
+  openSheet('NEWS', 'イロハの趣味ニュース', `
+    <div class="infob">${av('iroha', 18)} ${N.items.length ? (N.d === today ? 'ふぁ……今朝のぶん、まとめといたよ〜。' : `これ、${esc(N.d.slice(5))}のぶんね〜。`) : 'まだ集めてないよ〜。明日の朝7時に集めとく〜。'}</div>
+    ${Object.keys(G).map(g => `<div class="sec"><span class="lbl">${esc(g)}</span></div>${G[g].map(x => `<a class="c" href="${esc(x.u)}" target="_blank" rel="noopener" style="--th:${SM.iroha.th}"><span class="g"><div class="m">${esc(x.t)}</div><div class="s">${esc(x.s)}</div></span></a>`).join('')}`).join('')}
+    <div class="btns" style="margin-top:10px"><button class="btn" id="nwNow">今すぐ集める</button><span class="r" style="align-self:center;font-size:10.5px">1時間に1回まで・1回 数円</span></div>
+    <div class="sec"><span class="lbl">KEYWORDS ・ 集めるジャンル</span></div>
+    <textarea id="nwKw" class="ta" rows="3">${esc(N.kw || '')}</textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn p" id="nwSave">保存</button></div>`, () => {
+    $('#nwNow').onclick = async () => { $('#nwNow').textContent = '集めています…'; const j = await Sync.act({ a: 'news' }); if (j && j.wait) toast('イロハ：さっき集めたばっかだよ〜'); else if (j && !j.ok) toast('イロハ：うまく集められなかった〜'); await Sync.pull(true); openNews(); };
+    $('#nwSave').onclick = () => lifeDo({ a: 'newskw', kw: $('#nwKw').value.trim() }, 'イロハ：りょ〜かい', openNews);
+  }, { tall: true });
+}
+
+// ---------- お出かけ（ヒカリ・ノゾミ） ----------
+function openOut() {
+  const n = needLife(); if (n) return openSheet('TRANSIT', 'ヒカリ・ノゾミのお出かけ', n);
+  const O = LF().out, w = Sync.wx, st = Sync.st, t = new Date(Date.now() + 864e5);
+  const tm = `${t.getFullYear()}/${String(t.getMonth() + 1).padStart(2, '0')}/${String(t.getDate()).padStart(2, '0')}`;
+  const tp = (st.plans || []).filter(p => p.t.startsWith(tm)), todo = O.spots.filter(s => s.st !== '済'), done = O.spots.filter(s => s.st === '済');
+  openSheet('TRANSIT', 'ヒカリ・ノゾミのお出かけ', `
+    <div class="sec"><span class="lbl">DELAY ・ いつもの路線</span><span class="lbl" style="letter-spacing:.1em">${O.ok ? '10分ごとに確認' : '遅延情報を取れませんでした'}</span></div>
+    <div class="grp">${O.lines.length ? O.lines.map(l => `<div class="row"><div class="grow"><b>${esc(l)}</b></div><span class="pill ${O.hit.includes(l) ? 'w' : 'a'}">${O.hit.includes(l) ? '遅延あり' : O.ok ? '平常' : '—'}</span></div>`).join('') : lifeEmpty('路線を登録すると、ヒカリが見張ります')}</div>
+    <textarea id="lnT" class="ta" rows="2" placeholder="路線名を1行ずつ（例：大阪環状線、御堂筋線）">${esc(O.lines.join('\n'))}</textarea>
+    <div class="btns" style="margin-top:8px"><button class="btn" id="lnGo">路線を保存</button></div>
+    <div class="sec"><span class="lbl">TOMORROW ・ 明日</span></div>
+    <div class="infob">${av('hikari', 18)} ${tp.length ? tp.map(p => `<b>${p.t.slice(11, 16) === '09:00' ? '' : p.t.slice(11, 16) + ' '}${esc(p.n)}</b>`).join('、') : '明日の予定はありません。'}${w && w.tmr ? `　天気は${WMO(w.tmr.code)}・最高${w.tmr.max}°・雨${w.tmr.rain}%。` : ''}<br><span class="r" style="font-size:11px">予定がある日は、前の晩21時にLINEでご案内します。</span></div>
+    <div class="sec"><span class="lbl">WISH ・ 行きたい場所 ${todo.length}</span><span class="lbl" style="letter-spacing:.1em">休みの前の晩にノゾミが提案</span></div>
+    <div class="grp">${todo.length ? todo.map(s => `<div class="row"><div class="grow"><b>${esc(s.n)}</b>${s.memo ? `<div class="r">${esc(s.memo)}</div>` : ''}</div><button class="btn" data-sd="${esc(s.id)}">行った</button>${delBtn('data-sx', s.id)}</div>`).join('') : lifeEmpty('行きたい場所はまだありません')}</div>
+    <div class="inp"><input id="spN2" placeholder="場所（例：海遊館）"><input id="spM" placeholder="メモ" style="max-width:110px"><button class="go" id="spGo2">${GO_SVG}</button></div>
+    ${done.length ? `<div class="sec"><span class="lbl">DONE ・ 行った ${done.length}</span></div><div class="grp">${done.slice(-10).reverse().map(s => `<div class="row"><div class="grow r">${esc(s.n)}</div>${delBtn('data-sx', s.id)}</div>`).join('')}</div>` : ''}`, b => {
+    $('#lnGo').onclick = () => lifeDo({ a: 'lines', lines: $('#lnT').value }, 'ヒカリ：路線を登録しました', openOut);
+    $('#spGo2').onclick = () => { const v = $('#spN2').value.trim(); if (v) lifeDo({ a: 'spot', n: v, memo: $('#spM').value.trim() }, 'ノゾミ：いいじゃん、行こ行こ！', openOut); };
+    b.querySelectorAll('[data-sd]').forEach(x => x.onclick = () => lifeDo({ a: 'spotdone', id: x.dataset.sd }, 'ノゾミ：楽しかったね！', openOut));
+    b.querySelectorAll('[data-sx]').forEach(x => x.onclick = () => lifeDo({ a: 'delspot', id: x.dataset.sx }, '削除しました', openOut));
+  }, { tall: true });
+}
+
+// ---------- 報告・ボード（実データ） ----------
+function lifeBoard(set) {
+  const L = LF(); if (!L) return;
+  const low = L.stock.filter(r => r.left != null && r.left <= (r.warn || 7));
+  set('rio', L.stock.length ? { m: low.length ? `${low[0].n} あと${low[0].left}日` : '備品は足りています', s: L.stock.slice(0, 3).map(r => `${r.n} ${r.left == null ? '—' : 'あと' + r.left + '日'}`).join(' ・ '), hot: !!low.length } : { m: '備品 0品', s: '残り日数を数えたい物を登録してください' });
+  const bad = L.rules.filter(r => r.ok === false);
+  set('kisaki', L.rules.length ? { m: bad.length ? `違反 ${bad.length}件` : '規則は守られています', s: (bad.length ? bad : L.rules).slice(0, 2).map(r => `${r.n}（${r.now}）`).join(' ・ '), hot: !!bad.length } : { m: '規則 0件', s: '守りたいルールを定めると見張ります' });
+  set('kikyou', { m: `今日の復習 ${L.study.due}枚`, s: L.study.decks.length ? L.study.decks.slice(0, 3).map(d => `${d.n} ${d.total}枚`).join(' ・ ') : '単語帳を作ると始められます', hot: L.study.due > 0 });
+  const soon = L.fridge.filter(f => f.left != null && f.left <= 1), want = L.dish.filter(d => d.k === 'want');
+  set('miyo', { m: soon.length ? `${soon.map(f => f.n).slice(0, 2).join('・')}の期限が近い` : want.length ? `作りたい：${want[want.length - 1].n}` : `冷蔵庫 ${L.fridge.length}品`, s: `作った記録 ${L.dish.filter(d => d.k === 'log').length}回 ・ 作りたい ${want.length}品`, hot: !!soon.length });
+  set('hikari', { m: L.out.hit.length ? `${L.out.hit[0]} 遅延あり` : L.out.lines.length ? 'いつもの路線 遅延なし' : '路線 未登録', s: `行きたい場所 ${L.out.spots.filter(s => s.st !== '済').length}件`, hot: !!L.out.hit.length });
+  const today = ymdNow();
+  set('iroha', L.news.items.length ? { m: L.news.d === today ? `新着 ${L.news.items.length}件` : `${L.news.d.slice(5)} の ${L.news.items.length}件`, s: L.news.items[0].t } : { m: 'ニュースはまだありません', s: '毎朝7時に集めます' });
+  set('hifumi', { m: `買い物リスト ${L.buy.length}件`, s: L.buy.slice(0, 3).map(b => b.n).join(' ・ ') || '買うものはありません' });
+}
+function lifeEvt(id) {
+  const L = LF(); if (!L) return null;
+  if (id === 'rio' || id === 'ibuki') { const low = L.stock.filter(r => r.left != null && r.left <= (r.warn || 7)); if (low.length) return id === 'rio' ? `先生、<b>${esc(low[0].n)}</b>があと${low[0].left}日で切れるわ。` : `せんせー！<b>${esc(low[0].n)}</b>もうすぐなくなるよ！`; }
+  if (id === 'kisaki' || id === 'ako') { const bad = L.rules.filter(r => r.ok === false); if (bad.length) return id === 'kisaki' ? `先生、規則「<b>${esc(bad[0].n)}</b>」に違反しておる。` : `「<b>${esc(bad[0].n)}</b>」、守れていませんね。記録しておきます。`; const ck = L.rules.filter(r => r.k === 'check' && r.ok == null); if (ck.length && sim.h >= 20) return `先生、今日の「<b>${esc(ck[0].n)}</b>」はどうでしたか？`; }
+  if ((id === 'kikyou' || id === 'kei') && L.study.due) return id === 'kikyou' ? `今日の復習、<b>${L.study.due}枚</b>残ってる。` : `先生、本日の出題は<b>${L.study.due}問</b>です。`;
+  if (id === 'nico' || id === 'miyo') { const soon = L.fridge.filter(f => f.left != null && f.left <= 1); if (soon.length) return id === 'nico' ? `<b>${esc(soon[0].n)}</b>、そろそろ使わないとダメよ？` : `……<b>${esc(soon[0].n)}</b>、期限が近い。`; }
+  if ((id === 'hikari' || id === 'nozomi') && L.out.hit.length) return id === 'hikari' ? `先生、<b>${esc(L.out.hit[0])}</b>が遅れています。` : `先生！<b>${esc(L.out.hit[0])}</b>止まってるっぽいよ！`;
+  if (id === 'iroha' && L.news.d === ymdNow() && L.news.items.length) return `ふぁ……今朝のニュース、<b>${L.news.items.length}件</b>あるよ〜。`;
+  if (id === 'hifumi' && L.buy.length) return `先生、買い物リストが<b>${L.buy.length}件</b>あります！`;
+  return null;
+}

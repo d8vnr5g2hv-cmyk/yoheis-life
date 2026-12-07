@@ -114,7 +114,7 @@ body.m-room .dock{display:block}
 .say .who .av{width:16px;height:16px}
 .say p{margin:4px 0 0;font-size:12.5px;line-height:1.55}
 .say p b{color:var(--ac)}body.night .say p b{color:#9fc3ff}
-.say .acts{display:flex;gap:6px;margin-top:8px}
+.say .acts{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
 .say .acts button{font-size:10px;font-weight:800;padding:5px 10px;border-radius:999px;background:rgba(42,111,212,.1);color:var(--ac)}
 body.night .say .acts button{background:rgba(159,195,255,.16);color:#cfe0ff}
 @keyframes pop{from{opacity:0;transform:translate(-50%,calc(-100% + 4px)) scale(.8)}}
@@ -349,3 +349,27 @@ body.tvmode .tvexit{display:block}
 .wpick label{aspect-ratio:3/2;border:1.5px dashed #c5cde0;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--sub);font-weight:700;background-size:cover;background-position:center;position:relative}
 .wpick input{position:absolute;inset:0;opacity:0}
 .wprev{position:relative;width:150px;height:266px;margin:12px auto 0;border-radius:14px;overflow:hidden;box-shadow:0 2px 10px rgba(43,53,80,.18);background:#eef2fa}
+
+.chipbtn{pointer-events:auto;font-size:10px;font-weight:800;padding:5px 11px;border-radius:999px;color:var(--thc)!important}
+/* v1.4 生徒の仕事 */
+.talk3.wk{margin-left:0}.dock .r4 .talk3.wk{margin-left:auto}.dock .r4 .talk3.wk+.talk3{margin-left:0}
+.talk3.wk i{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--thc),#fff 160%);color:#fff}
+.talk3.wk svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.xbtn{width:26px;height:26px;border-radius:50%;font-size:15px;line-height:1;color:var(--sub);background:rgba(28,35,64,.05);flex:0 0 auto}
+.minirow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.minirow .btn{height:28px;padding:0 11px;font-size:11px}
+.row .minirow{width:100%;margin-top:2px}
+.inp select{border:0;outline:0;background:none;font-size:13px;font-weight:600;color:var(--ink);flex:1;min-width:0}
+.inp .r{color:var(--sub);font-size:12px;font-weight:600}
+.ta{width:100%;border-radius:16px;padding:10px 14px;background:rgba(255,255,255,.85);border:1px solid #fff;font:inherit;font-size:13px;resize:vertical;outline:0;line-height:1.6}
+.flash{border-radius:22px;padding:24px 18px;background:rgba(255,255,255,.8);border:1px solid #fff;text-align:center;margin-bottom:14px;min-height:200px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.flash .fk{font-size:10.5px;color:var(--sub);font-weight:700;display:flex;align-items:center;gap:6px}
+.flash .fq{font-size:20px;font-weight:800;margin-top:16px;line-height:1.5}.flash .fq.en{font-family:var(--en);font-weight:200;font-size:44px}
+.flash .fa{font-size:15px;color:var(--ac);font-weight:700;margin-top:16px;line-height:1.6;padding-top:14px;border-top:1px dashed var(--hair);width:100%}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;margin-top:18px}.choices .btn{height:auto;min-height:44px;padding:8px 10px;border-radius:14px;white-space:normal;line-height:1.4}
+.btn.ng{background:#fde6ea;color:var(--hot)}
+.thumb{width:40px;height:40px;border-radius:10px;background:#eef1f8 center/cover;flex:0 0 auto}.thumb.big{width:72px;height:72px;border-radius:14px;align-self:flex-start}
+.c.rc{align-items:flex-start}.c.rc .m{font-size:13px;line-height:1.45}
+a.c{color:inherit;text-decoration:none}
+.row a{color:var(--ac)}
+.inp input{min-width:0}
+.minirow a.btn{color:var(--ink);text-decoration:none}
