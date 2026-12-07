@@ -4,8 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { preparePuppet, playOn, stepPuppet, disposePuppet, mxSharedUniforms, updateMxLightDirection, outlineUniforms } from './ba-puppet.js';
-import { grad, toon, mk, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.4.0';
-import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel, PERSONA_APP } from './yl_data.js?v=1.4.0';
+import { grad, toon, mk, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.5.0';
+import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel, PERSONA_APP, MEDIA, VOICES, MEMO } from './yl_data.js?v=1.5.0';
 
 const $ = s => document.querySelector(s);
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); };
@@ -35,7 +35,24 @@ const Audio = (() => {
   }
   function toggle() { on = !on; store.set('bgm', on); if (on) play(want); else { stop(cur); cur = null; } drawBtn(); }
   function drawBtn() { $('#snd').innerHTML = on ? '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6"/></svg>' : '<svg viewBox="0 0 24 24" style="opacity:.5"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'; }
-  return { unlock, play, toggle, drawBtn, get on() { return on; }, prefetch: src => ctx && load(src) };
+  function duck(v) { if (!gain) return; const t = ctx.currentTime; gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(v ? 0.16 : 0.55, t + (v ? 0.15 : 0.6)); }
+  return { unlock, play, toggle, drawBtn, duck, get on() { return on; }, prefetch: src => ctx && load(src) };
+})();
+// ボイス（Yohei Support の素材を直接再生。BGMは話している間だけ小さく）
+const Voice = (() => {
+  const el = document.createElement('audio'); el.preload = 'auto'; let last = {}, onEnd = null;
+  el.addEventListener('ended', () => { Audio.duck(false); onEnd && onEnd(); onEnd = null; });
+  el.addEventListener('error', () => { Audio.duck(false); onEnd && onEnd(); onEnd = null; });
+  function play(id, cb) {
+    const list = VOICES[id]; if (!list || !store.get('voice', true)) return false;
+    let i; do { i = Math.floor(Math.random() * list.length); } while (list.length > 1 && i === last[id]); last[id] = i;
+    try { el.pause(); } catch (_) {}
+    onEnd = cb || null; el.src = MEDIA + list[i]; el.volume = 1; Audio.duck(true);
+    el.play().catch(() => { Audio.duck(false); onEnd = null; });
+    return true;
+  }
+  function stop() { try { el.pause(); } catch (_) {} Audio.duck(false); onEnd = null; }
+  return { play, stop, has: id => !!VOICES[id] };
 })();
 
 // ================= 状態 =================
@@ -417,7 +434,14 @@ const ROLE_INFO = {
   '勉強': '単語帳を間隔反復で復習（キキョウはカード、ケイは4択）。文章を貼るとAIがカードを作る。', '趣味ニュース': 'サッカー・ゲーム・アニメの新着を毎朝7時に5件。ジャンルは自由に変えられる。', '料理': '冷蔵庫の期限を見張り、食材から楽天レシピで献立を探す。作った記録とお気に入り。', 'お出かけ': 'いつもの路線の遅延を見張り、予定の前の晩に天気と一緒に案内。行きたい場所リスト。',
 };
 const APP_COL = ['linear-gradient(135deg,#3b4fb8,#6b7fe0)', 'linear-gradient(135deg,#1b4a35,#2f7a55)', 'linear-gradient(135deg,#e8383d,#ff6b6b)', 'linear-gradient(135deg,#2b3550,#55607e)', 'linear-gradient(135deg,#c13584,#f58529)', 'linear-gradient(135deg,#5865f2,#8891f2)', 'linear-gradient(135deg,#06c755,#4ade80)', 'linear-gradient(135deg,#ff0033,#ff5c7a)'];
-const appIcon = n => { const l = appLabel(n); let h = 0; for (const c of l) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `<button class="ico" data-app="${esc(n)}"><i style="--c:${APP_COL[h % APP_COL.length]}">${esc(l.replace(/^YouTube /, 'YT ').charAt(0).toUpperCase())}</i>${esc(l)}</button>`; };
+const appIcon = n => { const l = appLabel(n), u = (store.get('appicons', {}) || {})[l]; let h = 0; for (const c of l) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return `<button class="ico" data-app="${esc(n)}">${u ? `<i class="img" style="background-image:url('${esc(u)}')"></i>` : `<i style="--c:${APP_COL[h % APP_COL.length]}">${esc(l.replace(/^YouTube /, 'YT ').charAt(0).toUpperCase())}</i>`}${esc(l)}</button>`; };
+async function fetchAppIcons() {   // App Store のアイコンを GAS 経由で取ってきて端末に保存（3日に1回）
+  if (!Sync.st || !(Sync.st.ver >= 1.5) || Date.now() - store.get('appiconsAt', 0) < 3 * 864e5) return;
+  store.set('appiconsAt', Date.now());
+  const labels = [...new Set(Object.keys(APPS).flatMap(id => appsOf(id)).map(appLabel))];
+  const j = await Sync.act({ a: 'appicons', labels }); if (j && j.icons) { store.set('appicons', Object.assign(store.get('appicons', {}), Object.fromEntries(Object.entries(j.icons).filter(([, v]) => v)))); if (tab === 'room') renderHud(); }
+}
 const bindApps = el => el.querySelectorAll('[data-app]').forEach(b => b.onclick = () => runApp(b.dataset.app));
 let focusId = null, bubble = null;
 
@@ -502,7 +526,7 @@ function evtMsg(id) {
   return EVENTS[id];
 }
 function onData() {
-  const L = live();
+  const L = live(); fetchAppIcons();
   if (Sync.st) flags.overdue = !!(L.overdue && L.overdue.length);
   if (L.wx) $('#wx').textContent = $('#tvWx').textContent = `${WICON(L.wx.code)} ${L.wx.t}° OSAKA`;
   if (!meeting && tab === 'room') renderHud();
@@ -587,7 +611,7 @@ function renderHud() {
 }
 function untilBed() { if (sim.h >= 2 && sim.h < 7) return '0:00'; const now = sim.h * 60 + sim.m, bed = 26 * 60, m = ((bed - now) % 1440 + 1440) % 1440; return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; }
 function bgmForPlace() {
-  if (tab === 'memo') return BGM.of(S[memoIdx].id);
+  if (tab === 'memo') return BGM.of(MEMO[memoIdx].bgm);
   if (place === 'ops') return meeting ? BGM.opsMeet : BGM.ops;
   if (place === 'lobby') return isDay() ? BGM.lobbyDay : BGM.lobbyNight;
   return BGM.of(place);
@@ -628,7 +652,7 @@ function showBubble(id, html, acts) {
 const GREET = { hoshino: 'うへ〜、先生。どうしたの〜？', mika: '先生！ 構ってくれるの？☆', yuuka: '先生、何かご用ですか？', noa: 'ふふ、先生。記録の時間ですか？', hina: '……先生。何か用？', shiroko: 'ん、先生。', miyako: '先生、ご命令を。', rio: '……何かしら、先生。', ibuki: '先生だー！ あそぼ！', seia: 'やあ、先生。', mari: '先生、ごきげんよう。', hifumi: 'あはは……先生、こんにちは！', nagisa: '先生、紅茶はいかがですか？', kisaki: 'ふむ、先生か。', ako: '先生、また仕事を溜めていませんか？', kikyou: '……なに、先生。', kei: '先生、用件をどうぞ。', iroha: 'ふぁ……先生〜？', miyo: '……先生。', nico: '先生、お腹すいてない？', hikari: '先生、出発の時間？', nozomi: '先生！ どこ行く？' };
 function tapChar(id) {
   const c = CH[id], u = c.userData; if (u.sleep) return toast(`${SM[id].n}は眠っています`);
-  react(id);
+  react(id); Voice.play(id);
   if (u.pending) {
     const msg = u.pending; u.pending = null; setBang(id, false);
     if (id === 'seia') { flags.weatherDone = true; store.set('flags', flags); }
@@ -782,10 +806,10 @@ const OPINION = {
   '勉強': ['毎日少しずつ続けるのが一番。'], '料理': ['自炊を増やせば、自然とお金も浮きますよ。'], 'お出かけ': ['気分転換も大事だよ！'], '趣味ニュース': ['ほどほどにサボるのも作戦のうちですよ〜。'],
   '買い物': ['まとめ買いの日を決めると無駄が減ります。'], 'プレゼント': ['大切な人のための予算は、先に分けておきましょう。'], 'アカウント管理': ['使っていないサービスを洗い出します。'], '備品管理': ['合理的に考えて、在庫は切らさないのが最適よ。'],
 };
-const meet = { q: '', ids: [], els: [], votes: [], step: 0, timer: 0, mine: null };
+const meet = { q: '', ids: [], els: [], votes: [], step: 0, timer: 0, mine: null, log: [], busy: false, task: '' };
 function startMeeting(q, ids) {
   if (place !== 'ops') goPlace('ops');
-  opsStage(ids); meeting = ids; meet.q = q; meet.ids = ids; meet.step = 0;
+  opsStage(ids); meeting = ids; meet.q = q; meet.ids = ids; meet.step = 0; meet.log = []; meet.busy = false; meet.task = '';
   document.body.classList.add('meeting'); Audio.play(bgmForPlace());
   $('#opsui').innerHTML = `<div class="agbar dg"><span class="oplbl">AGENDA</span><div class="aq">${esc(q)}</div><div class="st" id="mSt"></div><button class="x" id="mX"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="minp"><div class="acts"><button class="s" id="mMore">もう少し話す</button><button class="p" id="mVote">提案して決をとる</button></div>
@@ -794,11 +818,11 @@ function startMeeting(q, ids) {
   stage(0);
   $('#mX').onclick = () => { endMeeting(); camHome(); };
   $('#mMore').onclick = () => { stage(0); round(); };
-  $('#mVote').onclick = () => { stage(1); propose(() => { stage(2); vote(); }); };
-  const send = () => { const v = $('#mIn').value.trim(); if (!v) return; $('#mIn').value = ''; mineSay(v); setTimeout(round, 900); };
+  $('#mVote').onclick = () => { stage(1); propose(votes => { stage(2); vote(votes); }); };
+  const send = () => { const v = $('#mIn').value.trim(); if (!v || meet.busy) return; $('#mIn').value = ''; mineSay(v); meet.log.push({ w: 'me', x: v }); setTimeout(() => round(v), 600); };
   $('#mGo').onclick = send; $('#mIn').onkeydown = e => { if (e.key === 'Enter') send(); };
   $('#mMic').onclick = () => listen(v => { $('#mIn').value = v; });
-  setTimeout(round, 900);
+  setTimeout(() => round(), 900);
 }
 function mineSay(v) { meet.mine && meet.mine.remove(); const el = document.createElement('div'); el.className = 'mine'; el.innerHTML = `<span class="n">SENSEI</span>${esc(v)}`; $('#opsui').appendChild(el); meet.mine = el; }
 function pop(id, text) {
@@ -806,26 +830,49 @@ function pop(id, text) {
   const el = document.createElement('div'); el.className = 'pb'; el.innerHTML = `<span class="n">${id.toUpperCase()}</span>${text}`; ov.appendChild(el); meet.els.push({ id, el });
   const p = CH[id].userData.p; if (p && p.react) playOn(p, p.react, { once: true, fade: 0.2, onEnd: () => anim(CH[id], 'idle') });
 }
-function round() {
-  clearTimeout(meet.timer); const order = meet.ids.slice().sort(() => Math.random() - 0.5); let i = 0;
-  const next = () => { if (!meeting || i >= order.length) return; const id = order[i++], L = OPINION[SM[id].role] || ['なるほど。']; pop(id, L[Math.floor(Math.random() * L.length)]); meet.timer = setTimeout(next, 2600); };
+function cannedLine(id) { const L = OPINION[SM[id].role] || ['なるほど。']; return L[Math.floor(Math.random() * L.length)]; }
+function playLines(lines, done) {
+  clearTimeout(meet.timer); let i = 0;
+  const next = () => { if (!meeting) return; if (i >= lines.length) return done && done(); const l = lines[i++]; pop(l.w, esc(l.x)); meet.log.push({ w: l.w, x: l.x }); meet.timer = setTimeout(next, Math.min(4200, 1800 + l.x.length * 40)); };
   next();
 }
-function propose(cb) {
-  clearTimeout(meet.timer); const id = meet.ids[0];
-  pop(id, `<b style="color:var(--ac)">提案</b>：${esc(meet.q)} → まずは1週間、具体的な一歩を決めて試してみましょう。`);
-  meet.timer = setTimeout(cb, 2600);
+function thinking(on) { const el = $('#mSt'); if (el) el.classList.toggle('busy', on); $('#mMore') && ($('#mMore').disabled = on); $('#mVote') && ($('#mVote').disabled = on); }
+async function round(mine) {
+  clearTimeout(meet.timer); if (meet.busy) return;
+  const canned = () => meet.ids.slice().sort(() => Math.random() - 0.5).map(id => ({ w: id, x: cannedLine(id) }));
+  if (!Sync.conf) return playLines(canned());
+  meet.busy = true; thinking(true); pop(meet.ids[0], '<span class="dots">…</span>'); meet.els[meet.els.length - 1].el.classList.add('think');
+  const j = await Sync.act({ a: 'meet', step: 'opinion', q: meet.q, ids: meet.ids, who: meetWho(), mine: mine || '', log: meet.log.slice(-12) });
+  meet.busy = false; thinking(false); if (!meeting) return;
+  playLines(j && j.lines && j.lines.length ? j.lines : canned());
 }
-function vote() {
-  meet.votes.forEach(v => v.el.remove()); meet.votes = [];
-  let yes = 0;
-  meet.ids.forEach((id, i) => setTimeout(() => { const ok = Math.random() > 0.2; yes += ok; const el = document.createElement('div'); el.className = 'vote ' + (ok ? 'y' : 'n'); el.textContent = ok ? 'AGREE' : 'DISAGREE'; ov.appendChild(el); meet.votes.push({ id, el });
-    if (i === 3) setTimeout(() => toast(yes >= 3 ? `可決（${yes}/4）` : `否決（${yes}/4）— もう少し話しましょう`), 600); }, 500 + i * 500));
+function meetWho() { const o = {}; meet.ids.forEach(id => { o[id] = { n: SM[id].n, role: SM[id].role, p: (PERSONA_APP[id] || '').slice(0, 300) }; }); return o; }
+async function propose(cb) {
+  clearTimeout(meet.timer); if (meet.busy) return; const id = meet.ids[0];
+  let j = null;
+  if (Sync.conf) { meet.busy = true; thinking(true); pop(id, '<span class="dots">提案をまとめています…</span>'); j = await Sync.act({ a: 'meet', step: 'propose', q: meet.q, ids: meet.ids, who: meetWho(), log: meet.log.slice(-12) }); meet.busy = false; thinking(false); if (!meeting) return; }
+  const pr = j && j.proposal && j.proposal.x ? j.proposal : { w: id, x: `${meet.q} → まずは1週間、具体的な一歩を決めて試してみましょう。` };
+  meet.task = j && j.task || ''; meet.log.push({ w: pr.w, x: '【提案】' + pr.x });
+  pop(meet.ids.includes(pr.w) ? pr.w : id, `<b style="color:var(--ac)">提案</b>：${esc(pr.x)}`);
+  meet.els[meet.els.length - 1].el.classList.add('prop');
+  meet.timer = setTimeout(() => cb(j && j.votes), Math.min(5000, 2200 + pr.x.length * 35));
+}
+function vote(votes) {
+  meet.votes.forEach(v => v.el.remove()); meet.votes = []; while (meet.els.length > 1) meet.els.shift().el.remove();
+  let yes = 0; const V = meet.ids.map(id => (votes || []).find(v => v.w === id) || { w: id, ok: Math.random() > 0.2, x: '' });
+  V.forEach((v, i) => setTimeout(() => { if (!meeting) return; yes += v.ok ? 1 : 0; const el = document.createElement('div'); el.className = 'vote ' + (v.ok ? 'y' : 'n') + (v.x ? ' r' : ''); el.innerHTML = (v.ok ? 'AGREE' : 'DISAGREE') + (v.x ? `<small>${esc(v.x)}</small>` : ''); ov.appendChild(el); meet.votes.push({ id: v.w, el });
+    if (i === V.length - 1) setTimeout(() => { const pass = yes >= Math.ceil(V.length * 0.75); toast(pass ? `可決（${yes}/${V.length}）` : `否決（${yes}/${V.length}）— もう少し話しましょう`); if (pass) offerTask(); }, 700); }, 500 + i * 650));
+}
+function offerTask() {
+  const acts = document.querySelector('#opsui .acts'); if (!acts || $('#mTask')) return;
+  const t = meet.task || meet.q;
+  acts.insertAdjacentHTML('afterbegin', `<button class="p" id="mTask">やることに入れる</button>`);
+  $('#mTask').onclick = async () => { const j = await Sync.act({ a: 'task', text: t.slice(0, 40), due: '' }); if (j) { toast(`ヒナ：「${t.slice(0, 20)}」、やることに入れたわ`); $('#mTask').remove(); Sync.pull(true); } };
 }
 function endMeeting(silent) {
   if (!meeting && !document.body.classList.contains('meeting')) return;
   clearTimeout(meet.timer); meet.els.forEach(e => e.el.remove()); meet.els = []; meet.votes.forEach(v => v.el.remove()); meet.votes = []; meet.mine && meet.mine.remove(); meet.mine = null;
-  meeting = null; document.body.classList.remove('meeting'); $('#opsui').innerHTML = '';
+  meeting = null; meet.busy = false; document.body.classList.remove('meeting'); $('#opsui').innerHTML = '';
   if (OPS.userData.chairs) OPS.userData.chairs.forEach(c => c.visible = true);
   if (!silent) { for (const id in CH) CH[id].visible = false; Audio.play(bgmForPlace()); }
 }
@@ -908,17 +955,23 @@ $('#bTv').onclick = () => {
 function startTv() { if (place !== 'lobby') goPlace('lobby'); closeSheet(); document.body.classList.add('tvmode'); onResize(); tour = 0; $('#tvNote').textContent = '生徒たちが作業中…'; }
 $('#tvExit').onclick = () => { document.body.classList.remove('tvmode'); onResize(); camHome(); };
 
-// ================= メモロビ =================
-const ml = $('#ml'), md = $('#mldots');
-S.forEach((s, i) => {
-  const d = document.createElement('div'); d.className = 'mlc';
-  d.style.background = `linear-gradient(160deg, ${tint(s.th, 0.55)}, ${shade(s.th, 0.6)})`;
-  d.innerHTML = `<div class="ring"></div><div class="fimg" style="background-image:url(${face(s.id)})"></div><div class="info"><h2>${s.id.toUpperCase()}</h2><p>${s.n} ・ ${s.role}${s.voice ? ' ・ ボイスあり' : ''}</p><span class="song">♪ ${BGM.of(s.id).title}</span></div>`;
+// ================= メモロビ（Favorite の動画を丸ごと。スライドで曲も変わる）=================
+const ml = $('#ml'), md = $('#mldots'), land = () => innerWidth > innerHeight * 1.1;
+MEMO.forEach((m, i) => {
+  const d = document.createElement('div'); d.className = 'mlc vid'; const s = SM[m.who];
+  d.innerHTML = `<video muted loop playsinline preload="none" poster="${MEDIA}${m.v}${land() ? '' : '_tall'}_poster.jpg"></video><div class="talkfx"></div>
+    <div class="info"><h2>${m.who.toUpperCase()}</h2><p>${s.n} ・ ${s.role}</p><span class="song">♪ ${BGM.of(m.bgm).title || ''}</span></div>`;
+  d.onclick = () => { if (Voice.play(m.who, () => d.classList.remove('talk'))) d.classList.add('talk'); };
   ml.appendChild(d); md.insertAdjacentHTML('beforeend', `<i class="${i ? '' : 'on'}"></i>`);
 });
+function memoPlay() {
+  [...ml.children].forEach((d, k) => { const v = d.querySelector('video');
+    if (k === memoIdx && tab === 'memo') { const src = `${MEDIA}${MEMO[k].v}${land() ? '' : '_tall'}_h264.mp4`; if (v.dataset.src !== src) { v.dataset.src = src; v.src = src; v.preload = 'auto'; } v.play().catch(() => {}); }
+    else { v.pause(); d.classList.remove('talk'); } });
+}
 ml.addEventListener('scroll', () => {
   const i = Math.round(ml.scrollLeft / ml.clientWidth); [...md.children].forEach((e, k) => e.classList.toggle('on', k === i));
-  if (i !== memoIdx) { memoIdx = i; clearTimeout(ml._t); ml._t = setTimeout(() => tab === 'memo' && Audio.play(bgmForPlace()), 250); }
+  if (i !== memoIdx) { memoIdx = i; Voice.stop(); clearTimeout(ml._t); ml._t = setTimeout(() => { if (tab === 'memo') { Audio.play(bgmForPlace()); memoPlay(); } }, 250); }
 });
 
 // ================= 起動画面の壁紙（横長の画像3枚を斜めに重ねる）=================
@@ -957,6 +1010,7 @@ function renderSet() {
     <div class="note" style="margin:8px 2px 0">URLと合言葉は、この端末の中にだけ保存します。</div></div>
   <div class="sec"><span class="lbl">BGM</span></div><div class="grp">
     <div class="row"><div class="grow">BGMを流す</div><button class="tog ${Audio.on ? 'on' : ''}" id="tBgm"></button></div>
+    <div class="row"><div class="grow">ボイス<div class="r">生徒をタップしたとき・メモロビ（11人分）</div></div><button class="tog ${store.get('voice', true) ? 'on' : ''}" id="tVoice"></button></div>
     <div class="row"><div class="grow">ロビー（7:00〜17:00）</div><span class="r">Lemonade Diary</span></div>
     <div class="row"><div class="grow">ロビー（17:01〜6:59）</div><span class="r">Tea Party</span></div>
   </div>
@@ -993,6 +1047,7 @@ function renderSet() {
     const id = b.dataset.eapp, v = prompt(`${SM[id].n}のアプリ（ショートカット名を「,」区切り）`, appsOf(id).join(', '));
     if (v == null) return; store.set('apps_' + id, v.split(',').map(x => x.trim()).filter(Boolean)); renderSet(); if (place === id) renderHud();
   });
+  $('#tVoice').onclick = e => { const v = !store.get('voice', true); store.set('voice', v); e.target.classList.toggle('on', v); if (!v) Voice.stop(); };
   $('#setRules') && ($('#setRules').onclick = openRules); $('#setSup') && ($('#setSup').onclick = openSupply);
   $('#tOut').onclick = e => { const v = !store.get('outfitRandom', true); store.set('outfitRandom', v); e.target.classList.toggle('on', v); Object.keys(CH).forEach(id => CH[id].visible && ensurePuppet(id)); };
   $('#wallNew').onclick = openWallMaker;
@@ -1031,6 +1086,7 @@ function setTab(v) {
   const room = v === 'room'; cv.style.visibility = room ? 'visible' : 'hidden'; ov.style.display = room ? '' : 'none'; closeSheet(); closeToday();
   if (v === 'set') renderSet();
   if (v !== 'set') Audio.play(bgmForPlace());
+  memoPlay(); if (v !== 'memo') Voice.stop();
 }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => setTab(b.dataset.v));
 $('#snd').onclick = () => { Audio.toggle(); };
@@ -1104,7 +1160,7 @@ renderer.setAnimationLoop(now => {
   }
   if (bubble) { const [x, y] = proj(CH[bubble.id], H(bubble.id) + 0.3); bubble.el.style.left = Math.min(innerWidth - 104, Math.max(104, x)) + 'px'; bubble.el.style.top = Math.max(150, y) + 'px'; }
   for (const e of meet.els) { const [x, y] = proj(CH[e.id], H(e.id) + 0.55); e.el.style.left = Math.min(innerWidth - 90, Math.max(90, x)) + 'px'; e.el.style.top = y + 'px'; }
-  for (const v of meet.votes) { const [x, y] = proj(CH[v.id], H(v.id) + 0.4); v.el.style.left = x + 'px'; v.el.style.top = y + 'px'; }
+  for (const v of meet.votes) { const [x, y] = proj(CH[v.id], 0.05); v.el.style.left = x + 'px'; v.el.style.top = (y + 46) + 'px'; }
 });
 
 // ================= 生徒の仕事（v1.4：備品・買い物・ルール・勉強・料理・ニュース・お出かけ）=================

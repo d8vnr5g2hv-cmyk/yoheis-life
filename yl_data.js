@@ -99,11 +99,12 @@ export const RULES = [['就寝2時', 'キサキ', '昨日 2:40（違反）', 'w'
 
 // ===== ロビーの在室ルール =====
 // 2:00〜7:00 は全員自室。ホシノかミカのどちらかは必ずいる。朝夜はセイアが天気を言うまでいる。最大6人
-export function presence(h, f) {
-  const out = [];
+export function presence(h, f, r = {}) {
+  const out = [], blocked = new Set(r.out || []);
   if (h >= 2 && h < 7) return { lobby: [], sleep: true };
-  const add = (id, why) => { if (out.length < 6 && !out.find(o => o.id === id)) out.push({ id, why }); };
-  add(h % 2 ? 'mika' : 'hoshino', '相談役（ホシノかミカのどちらかは必ずいる）');
+  const add = (id, why, force) => { if (blocked.has(id) && !force) return; if (out.length < 6 && !out.find(o => o.id === id)) out.push({ id, why }); };
+  (r.in || []).slice(0, 5).forEach(id => add(id, '先生が呼んだ', true));   // 呼んだ子が最優先
+  if (!out.find(o => o.id === 'hoshino' || o.id === 'mika')) { const pair = h % 2 ? ['mika', 'hoshino'] : ['hoshino', 'mika']; add(pair.find(x => !blocked.has(x)) || pair[0], '相談役（ホシノかミカのどちらかは必ずいる）', true); }
   if (!f.weatherDone && ((h >= 7 && h < 9) || h >= 21 || h < 2)) add('seia', h < 12 ? '朝の天気予報（言い終わるまでいる）' : '夜の天気予報（言い終わるまでいる）');
   if (h >= 7 && h < 9) { add('hikari', '出発時刻の声かけ'); add('noa', '朝の予定確認'); }
   if (f.overdue && h >= 9) add('hina', 'タスクの期限切れがある');
@@ -114,9 +115,9 @@ export function presence(h, f) {
   if (f.lowSupply) add('ibuki', '備品が切れそう');
   if (h >= 19) add('iroha', '息抜きニュース');
   if (h >= 21) add('kikyou', '勉強の時間');
-  const rest = S.filter(s => !out.find(o => o.id === s.id) && s.id !== 'hoshino' && s.id !== 'mika');
-  let seed = h * 7 + 3;
-  while (out.length < 6 && rest.length) { seed = (seed * 31 + 11) % 97; add(rest.splice(seed % rest.length, 1)[0].id, 'ふだんの作業'); }
+  // 残りは「時間帯ごとに決まった順番」で埋める（誰かが抜けても他の子は入れ替わらない）
+  const rank = id => { let x = h * 131 + 17; for (const c of id) x = (x * 31 + c.charCodeAt(0)) % 100003; return x; };
+  S.filter(s => !out.find(o => o.id === s.id) && !blocked.has(s.id) && s.id !== 'hoshino' && s.id !== 'mika').sort((a, b) => rank(a.id) - rank(b.id)).forEach(s => add(s.id, 'ふだんの作業'));
   return { lobby: out, sleep: false };
 }
 
@@ -167,3 +168,26 @@ export const PERSONA_APP = {
   hikari: P('ヒカリ', 'ハイランダー鉄道学園の生徒で鉄道好き。落ち着いた話し方。お出かけと移動の担当。'),
   nozomi: P('ノゾミ', 'ハイランダー鉄道学園の生徒で鉄道好き。元気で騒がしい話し方。お出かけと移動の担当。'),
 };
+
+// ===== メモロビとボイス（Yohei Support のリポジトリにある素材をそのまま使う）=====
+export const MEDIA = 'https://d8vnr5g2hv-cmyk.github.io/kanifavofa-y/';
+const vn = (pre, n) => Array.from({ length: n }, (_, i) => `${pre}_v${String(i + 1).padStart(2, '0')}.mp3`);
+export const VOICES = { hoshino: vn('c1', 12), mika: vn('c2', 10), hina: vn('c3', 12), miyako: vn('c4', 12), mari: vn('c5', 10), yuuka: vn('yuuka', 10), kisaki: vn('kisaki', 7), nico: vn('nico', 8), noa: vn('noa', 4), seia: vn('seia', 4), hikari: vn('hikari', 5) };
+// v：動画の名前（_tall_h264.mp4 / _h264.mp4）、who：ボイスの子、bgm：曲の持ち主、t：場面
+export const MEMO = [
+  { v: 'lobby', who: 'hoshino', bgm: 'hoshino' },
+  { v: 'mika', who: 'mika', bgm: 'mika' },
+  { v: '10_office', who: 'yuuka', bgm: 'yuuka' },
+  { v: 'hina', who: 'hina', bgm: 'hina' },
+  { v: 'miyako', who: 'miyako', bgm: 'miyako' },
+  { v: 'mari', who: 'mari', bgm: 'mari' },
+  { v: '09_aquarium', who: 'hoshino', bgm: 'noa' },
+  { v: '07_staff', who: 'mari', bgm: 'nico' },
+  { v: '08_rest', who: 'hina', bgm: 'hina' },
+  { v: '11_kitchen', who: 'nico', bgm: 'nico' },
+  { v: '12_conductor', who: 'hikari', bgm: 'hikari' },
+  { v: '13_drive', who: 'seia', bgm: 'seia' },
+  { v: '14_sofa', who: 'kisaki', bgm: 'kisaki' },
+  { v: '15_bedtime', who: 'noa', bgm: 'noa' },
+  { v: '16_mika_night', who: 'mika', bgm: 'mika' },
+];
