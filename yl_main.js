@@ -4,8 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/addons/utils/SkeletonUtils.js';
 import { preparePuppet, playOn, stepPuppet, disposePuppet, mxSharedUniforms, updateMxLightDirection, outlineUniforms } from './ba-puppet.js';
-import { grad, toon, mk, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.5.0';
-import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel, PERSONA_APP, MEDIA, VOICES, MEMO } from './yl_data.js?v=1.5.0';
+import { grad, toon, mk, at, rb, cy, sp, blob, canvasTex, windowF, desk, chair, sofa, coffeeTable, rug, bookshelf, whiteboard, tvSet, plant, lamp, beanbag, counter, clock, whale, rollCake, telescope } from './yl_furn.js?v=1.5.1';
+import { S, SM, face, BGM, BOARD, ASK, EVENTS, SUP, RULES, presence, OUTFITS, APPS, appLabel, PERSONA_APP, MEDIA, VOICES, MEMO } from './yl_data.js?v=1.5.1';
 
 const $ = s => document.querySelector(s);
 const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => e.classList.remove('on'), 1800); };
@@ -350,17 +350,14 @@ function outfitOf(id) {
   let h = 0; for (const ch of today() + id) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return list[h % list.length][0];
 }
-const CH = {}, HITS = [];
+const CH = {}, HITS = [], CS = 1.22;   // CS：生徒の大きさ
 for (const s of S) {
   const g = new THREE.Group(), ph = new THREE.Group();
-  const b = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.72, 6, 14), new THREE.MeshToonMaterial({ color: shade(s.th, 0.75), gradientMap: grad })); b.position.y = 0.6; ph.add(b);
-  const hd = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), new THREE.MeshToonMaterial({ color: '#ffe6d5', gradientMap: grad })); hd.position.y = 1.36; ph.add(hd);
-  const hr = new THREE.Mesh(new THREE.SphereGeometry(0.19, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), new THREE.MeshToonMaterial({ color: s.th, gradientMap: grad })); hr.position.y = 1.38; hr.rotation.x = 0.35; ph.add(hr);
-  ph.traverse(o => { if (o.material) { o.material.transparent = true; o.material.opacity = 0.45; } });
+  const rg = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 8, 40, Math.PI * 1.5), new THREE.MeshBasicMaterial({ color: s.th, transparent: true, opacity: 0.7 })); rg.rotation.x = -Math.PI / 2; rg.position.y = 0.03; ph.add(rg); ph.userData.spin = rg;   // 読み込み中の輪
   g.add(ph); blob(g, 0.7, 0.7);
   const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 1.7, 10), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })); hit.position.y = 0.85; hit.userData.id = s.id; g.add(hit); HITS.push(hit);
   g.userData = { s, ph, p: null, key: null, loading: null, base: new THREE.Vector3(), target: null, queue: [], yaw: 0, want: 0, lift: 0, mode: 'idle', wander: 4 + Math.random() * 8, sleep: false, used: 0 };
-  g.visible = false; CH[s.id] = g; scene.add(g);
+  g.scale.setScalar(CS); g.visible = false; CH[s.id] = g; scene.add(g);
 }
 async function ensurePuppet(id) {
   const c = CH[id], u = c.userData, key = outfitOf(id);
@@ -369,7 +366,7 @@ async function ensurePuppet(id) {
   u.key = key;
   const job = u.loading = loadPuppet(key).catch(() => null);
   const p = await job; if (u.loading !== job) { p && disposePuppet(p); return; }
-  u.loading = null; if (!p) return;
+  u.loading = null; if (!p) { u.key = null; setTimeout(() => c.visible && ensurePuppet(id), 6000); return; }   // 失敗したら少し待って読み直す
   if (u.p) { c.remove(u.p.root); disposePuppet(u.p); }
   u.p = p; c.add(p.root); u.ph.visible = false;
   playOn(p, u.mode === 'walk' ? p.walk : p.idle, { fade: 0 });
@@ -523,7 +520,7 @@ function evtMsg(id) {
   }
   if (id === 'seia' && L.wx) return `今日は<b>${WMO(L.wx.code)}</b>、最高${L.wx.max}°。${L.wx.later >= 50 ? '<b>傘</b>を持っていくといい。' : '傘はいらないよ。'}`;
   if (id === 'mari') return `先生、<b>2時</b>までにお休みくださいね。あと${untilBed()}です。`;
-  return EVENTS[id];
+  return Sync.conf ? null : EVENTS[id];
 }
 function onData() {
   const L = live(); fetchAppIcons();
@@ -583,7 +580,8 @@ function renderHud() {
   const night = !isDay();
   const L = live(), money = L.allow != null ? yen(L.allow) : Sync.st ? yen(L.month) : '¥2,480', moneyK = L.allow != null || !Sync.st ? '使っていい額' : '今月の支出';
   const od = Sync.st ? L.overdue.length : 2, nx = Sync.st ? (L.next ? L.next.t.slice(11, 16) : '—') : '19:00';
-  $('#tbar').innerHTML = night
+  if (!Sync.conf) { $('#tbar').innerHTML = `<span class="lbl" style="color:var(--hot)">OFFLINE</span><span class="v">未接続・サンプル表示中<i></i><b>つなぐ ›</b></span>`; $('#tbar').dataset.off = 1; } else { delete $('#tbar').dataset.off; }
+  if (Sync.conf) $('#tbar').innerHTML = night
     ? `<span class="lbl">TONIGHT</span><span class="v">就寝まで ${untilBed()}<i></i><span class="${od ? 'hot' : ''}">${Sync.st ? `やること ${L.tasks.length}` : '復習 12枚'}</span><i></i>${money}</span><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>`
     : `<span class="lbl">TODAY</span><span class="v">${money}<i></i><span class="${od ? 'hot' : ''}">期限切れ ${od}</span><i></i>${nx}</span><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg>`;
   $('#todayp').innerHTML = `<div class="h"><span class="lbl">${night ? 'TONIGHT' : 'TODAY'}</span><button id="tpBoard">ボードを見る ›</button></div>
@@ -628,7 +626,7 @@ function goPlace(p) {
 // ================= TODAY =================
 let todayT = 0;
 function closeToday() { document.body.classList.remove('todayOpen'); clearTimeout(todayT); }
-$('#tbar').onclick = () => { document.body.classList.add('todayOpen'); clearTimeout(todayT); todayT = setTimeout(closeToday, 7000); };
+$('#tbar').onclick = () => { if ($('#tbar').dataset.off) return setTab('set'); document.body.classList.add('todayOpen'); clearTimeout(todayT); todayT = setTimeout(closeToday, 7000); };
 $('#todayp').onclick = closeToday;
 
 // ================= シート =================
@@ -718,7 +716,7 @@ function openTalk(id) {
       log.insertAdjacentHTML('beforeend', `<div class="m her" id="typing">${av(id)}<div class="b">…</div></div>`); b.scrollTop = b.scrollHeight;
       const j = await Sync.act({ a: 'chat2', who: id, persona: PERSONA_APP[id] || '', text: v }); $('#typing') && $('#typing').remove(); push('her', esc(j && j.text || '…ごめん、うまく届かなかったみたい。')); };
     const send = () => { const i = $('#tIn'), v = i.value.trim(); if (!v) return; i.value = ''; push('me', v); ai(v); };
-    b.querySelectorAll('[data-q]').forEach(x => x.onclick = () => { const q = qs[+x.dataset.q]; push('me', q[0]); Sync.conf ? ai(q[0]) : reply(q[1]); });
+    b.querySelectorAll('[data-q]').forEach(x => x.onclick = () => { const q = qs[+x.dataset.q]; push('me', q[0]); Sync.conf ? ai(q[0]) : reply(`（サンプル）${q[1]}<br><span style="font-size:11px;color:var(--sub)">設定の CONNECT でGASにつなぐと、本当の記録で答えます。</span>`); });
     $('#tGo').onclick = send; $('#tIn').onkeydown = e => { if (e.key === 'Enter') send(); };
     $('#tMic').onclick = () => listen(v => { $('#tIn').value = v; });
     $('#tDress').onclick = () => openDress(id); $('#tAct') && ($('#tAct').onclick = () => ACTIONS[id][1]());
@@ -1126,8 +1124,9 @@ renderer.setAnimationLoop(now => {
   const dt = Math.min(0.05, (now - (lastNow || now)) / 1000); lastNow = now;
   for (const id in CH) {
     const c = CH[id], u = c.userData; if (!c.visible) continue; const t = u.target;
+    if (!u.p) u.ph.userData.spin.rotation.z += dt * 4;
     if (t) {
-      tmp.subVectors(t, c.position); tmp.y = 0; const d = tmp.length(), step = (u.p ? u.p.walkSpeed : 1.2) * dt;
+      tmp.subVectors(t, c.position); tmp.y = 0; const d = tmp.length(), step = (u.p ? u.p.walkSpeed : 1.2) * CS * dt;
       if (d <= step) { c.position.x = t.x; c.position.z = t.z; u.target = null; if (u.mode === 'walk') { u.mode = 'idle'; anim(c, 'idle'); } nextStep(c); }
       else { u.want = Math.atan2(tmp.x, tmp.z); c.position.addScaledVector(tmp.normalize(), step); }
     } else if (!u.sleep && place === 'lobby' && u.mode === 'idle' && !u.queue.length && !u.pending) {
@@ -1150,7 +1149,7 @@ renderer.setAnimationLoop(now => {
   controls.update(); renderer.render(scene, camera);
   const r = cv.getBoundingClientRect();
   const proj = (obj, y) => { obj.getWorldPosition(tmp); tmp.y += y; tmp.project(camera); return [r.left + (tmp.x + 1) / 2 * r.width, r.top + (1 - tmp.y) / 2 * r.height]; };
-  const H = id => (CH[id].userData.p ? CH[id].userData.p.height : 1.45);
+  const H = id => (CH[id].userData.p ? CH[id].userData.p.height : 1.45) * CS;
   for (const id in CH) {
     const c = CH[id], tg = tags[id];
     const showTag = c.visible && !tv && (focusId === id || meeting);
